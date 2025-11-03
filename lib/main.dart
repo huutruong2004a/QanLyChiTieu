@@ -7,8 +7,6 @@ void main() {
   runApp(const MyApp());
 }
 
-// Xin chào
-
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
