@@ -1,0 +1,56 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class UserModel {
+  final String id; // uid từ FirebaseAuth
+  final String email;
+  final String displayName;
+  final String? photoUrl;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  const UserModel({
+    required this.id,
+    required this.email,
+    required this.displayName,
+    this.photoUrl,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory UserModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
+    final m = d.data() ?? {};
+    return UserModel(
+      id: d.id,
+      email: (m['email'] ?? '') as String,
+      displayName: (m['displayName'] ?? '') as String,
+      photoUrl: m['photoUrl'] as String?,
+      createdAt: (m['createdAt'] as Timestamp?)?.toDate(),
+      updatedAt: (m['updatedAt'] as Timestamp?)?.toDate(),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'email': email,
+    'displayName': displayName,
+    'photoUrl': photoUrl,
+    if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
+    if (updatedAt != null) 'updatedAt': Timestamp.fromDate(updatedAt!),
+  };
+
+  UserModel copyWith({
+    String? email,
+    String? displayName,
+    String? photoUrl,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return UserModel(
+      id: id,
+      email: email ?? this.email,
+      displayName: displayName ?? this.displayName,
+      photoUrl: photoUrl ?? this.photoUrl,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}
