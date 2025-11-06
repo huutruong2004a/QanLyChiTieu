@@ -1,220 +1,362 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:quan_ly_chi_tieu/views/categories/category_list_view.dart';
 import '../../services/auth_service.dart';
 
-class HomeView extends StatelessWidget {
+class HomeView extends StatefulWidget {
   const HomeView({super.key});
+  @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  final _auth = AuthService();
+  int _selected = 0;
+
+  String get _userName {
+    final u = FirebaseAuth.instance.currentUser;
+    if (u == null) return 'User';
+    if ((u.displayName ?? '').trim().isNotEmpty) return u.displayName!.trim();
+    return u.email ?? 'User';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final u = FirebaseAuth.instance.currentUser;
+    final cs = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Trang chủ'),
-        actions: [
-          IconButton(
-            tooltip: 'Đăng xuất',
-            onPressed: () => AuthService().signOut(),
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.person)),
-              title: Text(u?.displayName ?? 'Không có tên'),
-              subtitle: Text(u?.email ?? ''),
-              trailing: Icon(
-                (u?.emailVerified ?? false) ? Icons.verified : Icons.verified_outlined,
-                color: (u?.emailVerified ?? false) ? Colors.teal : null,
+      backgroundColor: cs.surface,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // ===== 1) TOP: Username + hamburger (auth menu) =====
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _userName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: 'Tài khoản',
+                    onPressed: _openAuthMenu,
+                    icon: const Icon(Icons.menu),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          const _InformationSection(),
-        ],
-      ),
-    );
-  }
-}
 
-class _InformationSection extends StatefulWidget {
-  const _InformationSection();
+            // ===== 2) MIDDLE: Khu thống kê (để trống) =====
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                color: cs.surface, // để trắng / theo theme
+                alignment: Alignment.center,
+                child: Text(
+                  'Khu vực thống kê (Thu / Chi / Biểu đồ)\n— sẽ gắn sau —',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                ),
+              ),
+            ),
 
-  @override
-  State<_InformationSection> createState() => _InformationSectionState();
-}
+            /// ===== 3) BOTTOM: 4 nút chức năng (có Trang chủ) =====
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                border: Border(top: BorderSide(color: cs.outlineVariant)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _CircleAction(
+                    icon: Icons.home_outlined,
+                    label: 'Trang chủ',
+                    selected: _selected == 0,
+                    onTap: () {
+                      setState(() => _selected = 0);
+                      // đang ở Home rồi, không làm gì
+                      // hoặc nếu bạn gọi từ nơi khác, có thể dùng popUntil:
+                      // Navigator.of(context).popUntil((r) => r.isFirst);
+                    },
+                  ),
+                  _CircleAction(
+                    icon: Icons.add,
+                    label: 'Thêm giao dịch',
+                    selected: _selected == 1,
+                    onTap: () {
+                      setState(() => _selected = 1);
+                      // TODO: mở màn tạo giao dịch (push, KHÔNG dùng pushReplacement)
+                    },
+                  ),
+                  _CircleAction(
+                    icon: Icons.category_outlined,
+                    label: 'Danh mục',
+                    selected: _selected == 2,
+                    onTap: () async {
+                      setState(() => _selected = 2);
+                      // VD: vào màn chức năng gốc (CategoryListView)
 
-class _InformationSectionState extends State<_InformationSection> {
-  final _auth = AuthService();
-  bool _busy = false;
-
-  void _toast(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
-
-  Future<void> _updateName() async {
-    final c = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Cập nhật tên hiển thị'),
-        content: TextField(controller: c, decoration: const InputDecoration(hintText: 'Tên mới')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: const Text('Lưu')),
-        ],
-      ),
-    );
-    if (name == null || name.isEmpty) return;
-    setState(() => _busy = true);
-    try {
-      await _auth.updateDisplayName(name);
-      await FirebaseAuth.instance.currentUser?.reload();
-      if (!mounted) return;
-      setState(() {}); // refresh UI
-      _toast('Đã cập nhật tên.');
-    } catch (e) {
-      _toast(e.toString());
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _sendVerifyEmail() async {
-    try {
-      await FirebaseAuth.instance.currentUser?.sendEmailVerification();
-      _toast('Đã gửi email xác thực.');
-    } catch (e) {
-      _toast(e.toString());
-    }
-  }
-
-  Future<void> _resetPassword() async {
-    final email = FirebaseAuth.instance.currentUser?.email;
-    if (email == null) return _toast('Tài khoản không có email.');
-    try {
-      await _auth.sendPasswordResetEmail(email);
-      _toast('Đã gửi email đặt lại mật khẩu tới $email');
-    } catch (e) {
-      _toast(e.toString());
-    }
-  }
-
-  Future<void> _changePassword() async {
-    final email = FirebaseAuth.instance.currentUser?.email;
-    if (email == null) return _toast('Tài khoản không có email.');
-    final cur = TextEditingController();
-    final neu = TextEditingController();
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Đổi mật khẩu'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: cur, obscureText: true, decoration: const InputDecoration(labelText: 'Mật khẩu hiện tại')),
-            const SizedBox(height: 8),
-            TextField(controller: neu, obscureText: true, decoration: const InputDecoration(labelText: 'Mật khẩu mới (>=6 ký tự)')),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CategoryListView(),
+                        ),
+                      );
+                    },
+                  ),
+                  _CircleAction(
+                    icon: Icons.insights_outlined,
+                    label: 'Báo cáo',
+                    selected: _selected == 3,
+                    onTap: () {
+                      setState(() => _selected = 3);
+                      // TODO: mở màn Báo cáo (push)
+                    },
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Đổi')),
-        ],
       ),
     );
-
-    if (ok != true) return;
-    setState(() => _busy = true);
-    try {
-      await _auth.changePasswordWithReauth(
-        email: email,
-        currentPassword: cur.text,
-        newPassword: neu.text,
-      );
-      _toast('Đổi mật khẩu thành công.');
-    } catch (e) {
-      _toast(e.toString());
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
-  Future<void> _deleteAccount() async {
-    final email = FirebaseAuth.instance.currentUser?.email;
-    if (email == null) return _toast('Tài khoản không có email.');
-    final pass = TextEditingController();
-
-    final ok = await showDialog<bool>(
+  // ===== Menu các chức năng Authentication (theo AuthService bạn đã có) =====
+  void _openAuthMenu() {
+    showModalBottomSheet(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Xóa tài khoản'),
-        content: TextField(
-          controller: pass, obscureText: true,
-          decoration: const InputDecoration(labelText: 'Nhập mật khẩu để xác nhận'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red),
-              onPressed: () => Navigator.pop(context, true), child: const Text('Xóa')),
-        ],
-      ),
+      showDragHandle: true,
+      builder: (ctx) {
+        final u = FirebaseAuth.instance.currentUser;
+        final email = u?.email ?? '';
+        return SafeArea(
+          child: ListView(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.person),
+                title: const Text('Cập nhật tên hiển thị'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final controller = TextEditingController(
+                    text: u?.displayName ?? '',
+                  );
+                  final newName = await showDialog<String>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('Cập nhật tên'),
+                      content: TextField(
+                        controller: controller,
+                        decoration: const InputDecoration(hintText: 'Tên mới'),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Hủy'),
+                        ),
+                        FilledButton(
+                          onPressed: () =>
+                              Navigator.pop(context, controller.text.trim()),
+                          child: const Text('Lưu'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (newName == null || newName.isEmpty) return;
+                  await _auth.updateDisplayName(newName);
+                  await FirebaseAuth.instance.currentUser?.reload();
+                  if (mounted) setState(() {});
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.mark_email_read_outlined),
+                title: const Text('Gửi email xác thực'),
+                enabled: !(u?.emailVerified ?? false),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await FirebaseAuth.instance.currentUser
+                      ?.sendEmailVerification();
+                  _toast('Đã gửi email xác thực');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.email_outlined),
+                title: const Text('Đặt lại mật khẩu (qua email)'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  if (email.isEmpty) return _toast('Tài khoản không có email.');
+                  await _auth.sendPasswordResetEmail(email);
+                  _toast('Đã gửi email đặt lại mật khẩu tới $email');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.password_outlined),
+                title: const Text('Đổi mật khẩu (yêu cầu re-auth)'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  if (email.isEmpty) return _toast('Tài khoản không có email.');
+                  final cur = TextEditingController();
+                  final neu = TextEditingController();
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('Đổi mật khẩu'),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextField(
+                            obscureText: true,
+                            controller: cur,
+                            decoration: const InputDecoration(
+                              labelText: 'Mật khẩu hiện tại',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            obscureText: true,
+                            controller: neu,
+                            decoration: const InputDecoration(
+                              labelText: 'Mật khẩu mới (≥ 6 ký tự)',
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Hủy'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Đổi'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  await _auth.changePasswordWithReauth(
+                    email: email,
+                    currentPassword: cur.text,
+                    newPassword: neu.text,
+                  );
+                  _toast('Đổi mật khẩu thành công');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: const Text('Xóa tài khoản'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  if (email.isEmpty) return _toast('Tài khoản không có email.');
+                  final pass = TextEditingController();
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('Xóa tài khoản'),
+                      content: TextField(
+                        controller: pass,
+                        obscureText: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Nhập mật khẩu để xác nhận',
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Hủy'),
+                        ),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.red,
+                          ),
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Xóa'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  await _auth.deleteAccount(email: email, password: pass.text);
+                  _toast('Đã xóa tài khoản');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.logout),
+                title: const Text('Đăng xuất'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await _auth.signOut();
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
-    if (ok != true) return;
-
-    setState(() => _busy = true);
-    try {
-      await _auth.deleteAccount(email: email, password: pass.text);
-      _toast('Đã xóa tài khoản.');
-    } catch (e) {
-      _toast(e.toString());
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
+
+  void _toast(String m) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  }
+}
+
+class _CircleAction extends StatelessWidget {
+  const _CircleAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
-    final u = FirebaseAuth.instance.currentUser;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Information', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Wrap(spacing: 12, runSpacing: 8, children: [
-            FilledButton.tonal(
-              onPressed: _busy ? null : _updateName,
-              child: const Text('Cập nhật tên'),
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkResponse(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(28),
+          child: Container(
+            height: 56,
+            width: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected ? cs.primary : cs.surface,
+              border: Border.all(
+                color: selected ? cs.primary : cs.outlineVariant,
+                width: 2,
+              ),
             ),
-            FilledButton.tonal(
-              onPressed: _busy ? null : _resetPassword,
-              child: const Text('Đặt lại mật khẩu (email)'),
+            child: Icon(
+              icon,
+              color: selected ? cs.onPrimary : cs.onSurfaceVariant,
             ),
-            FilledButton.tonal(
-              onPressed: _busy ? null : _changePassword,
-              child: const Text('Đổi mật khẩu (reauth)'),
-            ),
-            FilledButton.tonalIcon(
-              onPressed: (u?.emailVerified ?? false) || _busy ? null : _sendVerifyEmail,
-              icon: const Icon(Icons.verified_outlined),
-              label: const Text('Gửi email xác thực'),
-            ),
-            FilledButton.tonal(
-              onPressed: _busy ? null : _deleteAccount,
-              child: const Text('Xóa tài khoản'),
-            ),
-          ]),
-          const SizedBox(height: 12),
-          Text('UID: ${u?.uid ?? "-"}'),
-          Text('Email: ${u?.email ?? "-"}'),
-          Text('Đã xác thực email: ${(u?.emailVerified ?? false) ? "Có" : "Chưa"}'),
-        ]),
-      ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
+      ],
     );
   }
 }
