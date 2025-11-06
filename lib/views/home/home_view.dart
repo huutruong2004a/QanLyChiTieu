@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:quan_ly_chi_tieu/controllers/transaction_controller.dart';
 import 'package:quan_ly_chi_tieu/views/categories/category_list_view.dart';
+import 'package:quan_ly_chi_tieu/views/reports/report_view.dart';
+import 'package:quan_ly_chi_tieu/views/transactions/transaction_create_view.dart';
+import 'package:quan_ly_chi_tieu/views/transactions/transaction_history_view.dart';
 import '../../services/auth_service.dart';
 
 class HomeView extends StatefulWidget {
@@ -29,9 +33,9 @@ class _HomeViewState extends State<HomeView> {
       body: SafeArea(
         child: Column(
           children: [
-            // ===== 1) TOP: Username + hamburger (auth menu) =====
+            // ===== 1) TOP: Username + lịch sử + hamburger (auth menu) =====
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               decoration: BoxDecoration(
                 color: cs.surface,
                 border: Border(bottom: BorderSide(color: cs.outlineVariant)),
@@ -48,6 +52,14 @@ class _HomeViewState extends State<HomeView> {
                       ),
                     ),
                   ),
+                  // 🔹 Icon lịch sử (đặt kế bên menu)
+                  IconButton.filledTonal(
+                    tooltip: 'Xem lịch sử giao dịch',
+                    onPressed: _openHistory,
+                    icon: const Icon(Icons.history_outlined),
+                  ),
+                  const SizedBox(width: 6),
+                  // 🔹 Icon menu
                   IconButton.filledTonal(
                     tooltip: 'Tài khoản',
                     onPressed: _openAuthMenu,
@@ -61,7 +73,7 @@ class _HomeViewState extends State<HomeView> {
             Expanded(
               child: Container(
                 width: double.infinity,
-                color: cs.surface, // để trắng / theo theme
+                color: cs.surface,
                 alignment: Alignment.center,
                 child: Text(
                   'Khu vực thống kê (Thu / Chi / Biểu đồ)\n— sẽ gắn sau —',
@@ -89,9 +101,6 @@ class _HomeViewState extends State<HomeView> {
                     selected: _selected == 0,
                     onTap: () {
                       setState(() => _selected = 0);
-                      // đang ở Home rồi, không làm gì
-                      // hoặc nếu bạn gọi từ nơi khác, có thể dùng popUntil:
-                      // Navigator.of(context).popUntil((r) => r.isFirst);
                     },
                   ),
                   _CircleAction(
@@ -100,23 +109,36 @@ class _HomeViewState extends State<HomeView> {
                     selected: _selected == 1,
                     onTap: () {
                       setState(() => _selected = 1);
-                      // TODO: mở màn tạo giao dịch (push, KHÔNG dùng pushReplacement)
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => TransactionCreateView(
+                            controller: TransactionController(),
+                          ),
+                        ),
+                      ).then((_) {
+                        if (mounted) {
+                          setState(() => _selected = 0); // <- về Home
+                        }
+                      });
                     },
                   ),
                   _CircleAction(
                     icon: Icons.category_outlined,
                     label: 'Danh mục',
                     selected: _selected == 2,
-                    onTap: () async {
+                    onTap: () {
                       setState(() => _selected = 2);
-                      // VD: vào màn chức năng gốc (CategoryListView)
-
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => const CategoryListView(),
                         ),
-                      );
+                      ).then((_) {
+                        if (mounted) {
+                          setState(() => _selected = 0); // <- về Home
+                        }
+                      });
                     },
                   ),
                   _CircleAction(
@@ -125,7 +147,14 @@ class _HomeViewState extends State<HomeView> {
                     selected: _selected == 3,
                     onTap: () {
                       setState(() => _selected = 3);
-                      // TODO: mở màn Báo cáo (push)
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ReportView()),
+                      ).then((_) {
+                        if (mounted) {
+                          setState(() => _selected = 0); // <- về Home
+                        }
+                      });
                     },
                   ),
                 ],
@@ -137,7 +166,18 @@ class _HomeViewState extends State<HomeView> {
     );
   }
 
-  // ===== Menu các chức năng Authentication (theo AuthService bạn đã có) =====
+  // ====== ACTIONS ======
+
+  void _openHistory() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TransactionHistoryView()),
+    ).then((_) {
+      if (mounted) setState(() => _selected = 0); // luôn trả về Home
+    });
+  }
+
+  // ===== Menu các chức năng Authentication =====
   void _openAuthMenu() {
     showModalBottomSheet(
       context: context,
