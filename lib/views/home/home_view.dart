@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 import 'package:quan_ly_chi_tieu/controllers/transaction_controller.dart';
-import 'package:quan_ly_chi_tieu/views/categories/category_list_view.dart';
 import 'package:quan_ly_chi_tieu/views/reports/report_view.dart';
+import 'package:quan_ly_chi_tieu/views/setting/settings_view.dart'; // Sửa lại đường dẫn nếu cần
 import 'package:quan_ly_chi_tieu/views/transactions/transaction_create_view.dart';
 import 'package:quan_ly_chi_tieu/views/transactions/transaction_history_view.dart';
-import '../../services/auth_service.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -14,389 +13,360 @@ class HomeView extends StatefulWidget {
 }
 
 class _HomeViewState extends State<HomeView> {
-  final _auth = AuthService();
-  int _selected = 0;
+  int _selectedIndex = 0;
 
-  String get _userName {
-    final u = FirebaseAuth.instance.currentUser;
-    if (u == null) return 'User';
-    if ((u.displayName ?? '').trim().isNotEmpty) return u.displayName!.trim();
-    return u.email ?? 'User';
+  static final List<Widget> _pages = <Widget>[
+    const OverviewTab(),
+    const ReportView(),
+    Container(),
+    const SettingsView(),
+  ];
+
+  void _onItemTapped(int index) {
+    if (index == 2) return;
+    setState(() {
+      _selectedIndex = index;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Scaffold(
-      backgroundColor: cs.surface,
-      body: SafeArea(
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _pages,
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => TransactionCreateView(controller: TransactionController()),
+            ),
+          );
+        },
+        backgroundColor: const Color(0xFF26DE81),
+        child: const Icon(Icons.add, color: Colors.white, size: 32),
+        shape: const CircleBorder(),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      bottomNavigationBar: _buildBottomNavigationBar(),
+    );
+  }
+
+  BottomAppBar _buildBottomNavigationBar() {
+    return BottomAppBar(
+      shape: const CircularNotchedRectangle(),
+      notchMargin: 8.0,
+      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          Expanded(child: _buildNavItem(Icons.home_outlined, 'Tổng quan', 0)),
+          Expanded(child: _buildNavItem(Icons.bar_chart_outlined, 'Báo cáo', 1)),
+          const SizedBox(width: 48),
+          Expanded(child: _buildNavItem(Icons.account_balance_wallet_outlined, 'Ngân sách', 2)),
+          Expanded(child: _buildNavItem(Icons.person_outline, 'Tài khoản', 3)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNavItem(IconData icon, String label, int index) {
+    final isSelected = _selectedIndex == index;
+    final isEnabled = index != 2;
+
+    return InkWell(
+      onTap: isEnabled ? () => _onItemTapped(index) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4.0),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // ===== 1) TOP: Username + lịch sử + hamburger (auth menu) =====
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              decoration: BoxDecoration(
-                color: cs.surface,
-                border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _userName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  // 🔹 Icon lịch sử (đặt kế bên menu)
-                  IconButton.filledTonal(
-                    tooltip: 'Xem lịch sử giao dịch',
-                    onPressed: _openHistory,
-                    icon: const Icon(Icons.history_outlined),
-                  ),
-                  const SizedBox(width: 6),
-                  // 🔹 Icon menu
-                  IconButton.filledTonal(
-                    tooltip: 'Tài khoản',
-                    onPressed: _openAuthMenu,
-                    icon: const Icon(Icons.menu),
-                  ),
-                ],
-              ),
+            Icon(
+              icon,
+              color: isEnabled
+                  ? (isSelected ? const Color(0xFF26DE81) : Colors.grey)
+                  : Colors.grey.withOpacity(0.5),
+              size: 24,
             ),
-
-            // ===== 2) MIDDLE: Khu thống kê (để trống) =====
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                color: cs.surface,
-                alignment: Alignment.center,
-                child: Text(
-                  'Khu vực thống kê (Thu / Chi / Biểu đồ)\n— sẽ gắn sau —',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-                ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: isEnabled
+                    ? (isSelected ? const Color(0xFF26DE81) : Colors.grey)
+                    : Colors.grey.withOpacity(0.5),
+                fontSize: 11,
               ),
-            ),
-
-            /// ===== 3) BOTTOM: 4 nút chức năng (có Trang chủ) =====
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-              decoration: BoxDecoration(
-                color: cs.surface,
-                border: Border(top: BorderSide(color: cs.outlineVariant)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _CircleAction(
-                    icon: Icons.home_outlined,
-                    label: 'Trang chủ',
-                    selected: _selected == 0,
-                    onTap: () {
-                      setState(() => _selected = 0);
-                    },
-                  ),
-                  _CircleAction(
-                    icon: Icons.add,
-                    label: 'Thêm giao dịch',
-                    selected: _selected == 1,
-                    onTap: () {
-                      setState(() => _selected = 1);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => TransactionCreateView(
-                            controller: TransactionController(),
-                          ),
-                        ),
-                      ).then((_) {
-                        if (mounted) {
-                          setState(() => _selected = 0); // <- về Home
-                        }
-                      });
-                    },
-                  ),
-                  _CircleAction(
-                    icon: Icons.category_outlined,
-                    label: 'Danh mục',
-                    selected: _selected == 2,
-                    onTap: () {
-                      setState(() => _selected = 2);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CategoryListView(),
-                        ),
-                      ).then((_) {
-                        if (mounted) {
-                          setState(() => _selected = 0); // <- về Home
-                        }
-                      });
-                    },
-                  ),
-                  _CircleAction(
-                    icon: Icons.insights_outlined,
-                    label: 'Báo cáo',
-                    selected: _selected == 3,
-                    onTap: () {
-                      setState(() => _selected = 3);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const ReportView()),
-                      ).then((_) {
-                        if (mounted) {
-                          setState(() => _selected = 0); // <- về Home
-                        }
-                      });
-                    },
-                  ),
-                ],
-              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
       ),
     );
   }
-
-  // ====== ACTIONS ======
-
-  void _openHistory() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const TransactionHistoryView()),
-    ).then((_) {
-      if (mounted) setState(() => _selected = 0); // luôn trả về Home
-    });
-  }
-
-  // ===== Menu các chức năng Authentication =====
-  void _openAuthMenu() {
-    showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        final u = FirebaseAuth.instance.currentUser;
-        final email = u?.email ?? '';
-        return SafeArea(
-          child: ListView(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.person),
-                title: const Text('Cập nhật tên hiển thị'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  final controller = TextEditingController(
-                    text: u?.displayName ?? '',
-                  );
-                  final newName = await showDialog<String>(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: const Text('Cập nhật tên'),
-                      content: TextField(
-                        controller: controller,
-                        decoration: const InputDecoration(hintText: 'Tên mới'),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Hủy'),
-                        ),
-                        FilledButton(
-                          onPressed: () =>
-                              Navigator.pop(context, controller.text.trim()),
-                          child: const Text('Lưu'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (newName == null || newName.isEmpty) return;
-                  await _auth.updateDisplayName(newName);
-                  await FirebaseAuth.instance.currentUser?.reload();
-                  if (mounted) setState(() {});
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.mark_email_read_outlined),
-                title: const Text('Gửi email xác thực'),
-                enabled: !(u?.emailVerified ?? false),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await FirebaseAuth.instance.currentUser
-                      ?.sendEmailVerification();
-                  _toast('Đã gửi email xác thực');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.email_outlined),
-                title: const Text('Đặt lại mật khẩu (qua email)'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  if (email.isEmpty) return _toast('Tài khoản không có email.');
-                  await _auth.sendPasswordResetEmail(email);
-                  _toast('Đã gửi email đặt lại mật khẩu tới $email');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.password_outlined),
-                title: const Text('Đổi mật khẩu (yêu cầu re-auth)'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  if (email.isEmpty) return _toast('Tài khoản không có email.');
-                  final cur = TextEditingController();
-                  final neu = TextEditingController();
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: const Text('Đổi mật khẩu'),
-                      content: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextField(
-                            obscureText: true,
-                            controller: cur,
-                            decoration: const InputDecoration(
-                              labelText: 'Mật khẩu hiện tại',
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            obscureText: true,
-                            controller: neu,
-                            decoration: const InputDecoration(
-                              labelText: 'Mật khẩu mới (≥ 6 ký tự)',
-                            ),
-                          ),
-                        ],
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Hủy'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text('Đổi'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (ok != true) return;
-                  await _auth.changePasswordWithReauth(
-                    email: email,
-                    currentPassword: cur.text,
-                    newPassword: neu.text,
-                  );
-                  _toast('Đổi mật khẩu thành công');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: const Text('Xóa tài khoản'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  if (email.isEmpty) return _toast('Tài khoản không có email.');
-                  final pass = TextEditingController();
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: const Text('Xóa tài khoản'),
-                      content: TextField(
-                        controller: pass,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Nhập mật khẩu để xác nhận',
-                        ),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Hủy'),
-                        ),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.red,
-                          ),
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text('Xóa'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (ok != true) return;
-                  await _auth.deleteAccount(email: email, password: pass.text);
-                  _toast('Đã xóa tài khoản');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.logout),
-                title: const Text('Đăng xuất'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await _auth.signOut();
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _toast(String m) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
-  }
 }
 
-class _CircleAction extends StatelessWidget {
-  const _CircleAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.selected = false,
-  });
 
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool selected;
+// ===================================================================
+// BẮT ĐẦU PHẦN SỬA LỖI
+// ===================================================================
+
+// THÊM 3 DÒNG NÀY VÀO ĐỂ ĐỊNH NGHĨA StatefulWidget
+class OverviewTab extends StatefulWidget {
+  const OverviewTab({super.key});
+  @override
+  State<OverviewTab> createState() => _OverviewTabState();
+}
+
+// Lớp State bây giờ đã có StatefulWidget tương ứng
+class _OverviewTabState extends State<OverviewTab> {
+  bool _isBalanceVisible = true;
+  final currencyFormatter = NumberFormat.currency(locale: 'vi_VN', symbol: 'VNĐ');
+  int _selectedChipIndex = 1;
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        InkResponse(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(28),
-          child: Container(
-            height: 56,
-            width: 56,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: selected ? cs.primary : cs.surface,
-              border: Border.all(
-                color: selected ? cs.primary : cs.outlineVariant,
-                width: 2,
-              ),
-            ),
-            child: Icon(
-              icon,
-              color: selected ? cs.onPrimary : cs.onSurfaceVariant,
-            ),
+    // ... (Toàn bộ code còn lại của _OverviewTabState giữ nguyên)
+    final double balance = 15000000;
+    final double income = 25000000;
+    final double expense = 10000000;
+
+    return Scaffold(
+      appBar: _buildAppBar(context),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildBalanceCard(balance, income, expense),
+              const SizedBox(height: 24),
+              _buildExpenseReportCard(expense),
+              const SizedBox(height: 24),
+              _buildRecentTransactions(context),
+            ],
           ),
         ),
-        const SizedBox(height: 6),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
+      ),
+    );
+  }
+
+  AppBar _buildAppBar(BuildContext context) {
+    return AppBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      leading: Padding(
+        padding: const EdgeInsets.only(left: 16.0),
+        child: GestureDetector(
+          onTap: () {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsView()));
+          },
+          child: const CircleAvatar(
+            backgroundColor: Color(0xFFFDECDA),
+            child: Icon(Icons.person, color: Color(0xFFF57C00)),
+          ),
+        ),
+      ),
+      title: const Text('Tổng quan', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+      centerTitle: true,
+      actions: [
+        IconButton(
+          onPressed: () {},
+          icon: const Icon(Icons.notifications_none_outlined, color: Colors.black54, size: 28),
+        ),
+        const SizedBox(width: 8),
       ],
+    );
+  }
+
+  Widget _buildBalanceCard(double balance, double income, double expense) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 10)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Số dư hiện tại', style: TextStyle(color: Colors.grey)),
+              IconButton(
+                onPressed: () => setState(() => _isBalanceVisible = !_isBalanceVisible),
+                icon: Icon(_isBalanceVisible ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Colors.grey),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _isBalanceVisible ? currencyFormatter.format(balance) : '•••••••••• VNĐ',
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black87),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildIncomeExpenseItem(Icons.arrow_upward, 'Thu nhập', income, Colors.green),
+              _buildIncomeExpenseItem(Icons.arrow_downward, 'Chi tiêu', expense, Colors.red),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIncomeExpenseItem(IconData icon, String label, double amount, Color color) {
+    return Row(
+      children: [
+        CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color, size: 20)),
+        const SizedBox(width: 8),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(color: Colors.grey)),
+            Text(NumberFormat.decimalPattern('vi_VN').format(amount), style: const TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        )
+      ],
+    );
+  }
+
+  Widget _buildExpenseReportCard(double totalExpense) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 10)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Báo cáo chi tiêu', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildTimeFilterChip('Tuần này', 0),
+              _buildTimeFilterChip('Tháng này', 1),
+              _buildTimeFilterChip('Năm nay', 2),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text('Tổng chi tiêu', style: TextStyle(color: Colors.grey[600])),
+          const SizedBox(height: 8),
+          Text(currencyFormatter.format(totalExpense), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildCategoryChartItem('Ăn uống', 0.4),
+              _buildCategoryChartItem('Di chuyển', 0.2),
+              _buildCategoryChartItem('Mua sắm', 0.25),
+              _buildCategoryChartItem('Hóa đơn', 0.1),
+              _buildCategoryChartItem('Khác', 0.05),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimeFilterChip(String label, int index) {
+    bool isSelected = _selectedChipIndex == index;
+
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (bool selected) {
+        if (selected) {
+          setState(() {
+            _selectedChipIndex = index;
+          });
+        }
+      },
+      labelStyle: TextStyle(
+        color: isSelected ? Colors.white : Colors.black54,
+        fontWeight: FontWeight.bold,
+      ),
+      backgroundColor: const Color(0xFFF0F2F5),
+      selectedColor: const Color(0xFF2C3A47),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      side: BorderSide.none,
+      showCheckmark: false,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    );
+  }
+
+  Widget _buildCategoryChartItem(String label, double percentage) {
+    return Column(
+      children: [
+        Container(
+          height: 60,
+          width: 30,
+          decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(8)),
+          alignment: Alignment.bottomCenter,
+          child: Container(
+            height: 60 * percentage,
+            decoration: BoxDecoration(color: const Color(0xFFD5F5E3), borderRadius: BorderRadius.circular(8)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+      ],
+    );
+  }
+
+  Widget _buildRecentTransactions(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Giao dịch gần đây', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            TextButton(
+              onPressed: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const TransactionHistoryView()));
+              },
+              child: const Text('Xem tất cả'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _buildTransactionTile(Icons.restaurant, 'Ăn trưa bạn bè', 'Ăn uống', -350000, 'Hôm nay'),
+        _buildTransactionTile(Icons.shopping_bag_outlined, 'Mua sắm cuối tuần', 'Mua sắm', -1250000, 'Hôm qua'),
+        _buildTransactionTile(Icons.receipt_long, 'Lương tháng 10', 'Thu nhập', 25000000, '01/11/2023'),
+      ],
+    );
+  }
+
+  Widget _buildTransactionTile(IconData icon, String title, String category, double amount, String date) {
+    final bool isIncome = amount > 0;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      child: ListTile(
+        leading: CircleAvatar(backgroundColor: Colors.grey.shade100, child: Icon(icon, color: Colors.black54)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(category),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              currencyFormatter.format(amount).replaceAll('VNĐ', '').trim(),
+              style: TextStyle(color: isIncome ? Colors.green : Colors.red, fontWeight: FontWeight.bold),
+            ),
+            Text(date, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          ],
+        ),
+      ),
     );
   }
 }
