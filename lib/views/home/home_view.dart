@@ -5,6 +5,7 @@ import 'package:quan_ly_chi_tieu/views/reports/report_view.dart';
 import 'package:quan_ly_chi_tieu/views/setting/settings_view.dart'; // Sửa lại đường dẫn nếu cần
 import 'package:quan_ly_chi_tieu/views/transactions/transaction_create_view.dart';
 import 'package:quan_ly_chi_tieu/views/transactions/transaction_history_view.dart';
+import '../reports/budget_view.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -14,16 +15,21 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   int _selectedIndex = 0;
+  late final List<Widget> _pages;
 
-  static final List<Widget> _pages = <Widget>[
-    const OverviewTab(),
-    const ReportView(),
-    Container(),
-    const SettingsView(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _pages = <Widget>[
+      const OverviewTab(),
+      ReportView(onBack: () => _onItemTapped(0)),
+      // THAY ĐỔI 1: Thay thế Container() bằng BudgetView
+      BudgetView(onBack: () => _onItemTapped(0)), // <-- SỬA DÒNG NÀY
+      SettingsView(onBack: () => _onItemTapped(0)),
+    ];
+  }
 
   void _onItemTapped(int index) {
-    if (index == 2) return;
     setState(() {
       _selectedIndex = index;
     });
@@ -74,10 +80,10 @@ class _HomeViewState extends State<HomeView> {
 
   Widget _buildNavItem(IconData icon, String label, int index) {
     final isSelected = _selectedIndex == index;
-    final isEnabled = index != 2;
+    // THAY ĐỔI 2: XÓA LOGIC isEnabled, TẤT CẢ CÁC NÚT ĐỀU DÙNG ĐƯỢC
 
     return InkWell(
-      onTap: isEnabled ? () => _onItemTapped(index) : null,
+      onTap: () => _onItemTapped(index), // Luôn có thể nhấn
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4.0),
         child: Column(
@@ -85,18 +91,14 @@ class _HomeViewState extends State<HomeView> {
           children: [
             Icon(
               icon,
-              color: isEnabled
-                  ? (isSelected ? const Color(0xFF26DE81) : Colors.grey)
-                  : Colors.grey.withOpacity(0.5),
+              color: isSelected ? const Color(0xFF26DE81) : Colors.grey,
               size: 24,
             ),
             const SizedBox(height: 2),
             Text(
               label,
               style: TextStyle(
-                color: isEnabled
-                    ? (isSelected ? const Color(0xFF26DE81) : Colors.grey)
-                    : Colors.grey.withOpacity(0.5),
+                color: isSelected ? const Color(0xFF26DE81) : Colors.grey,
                 fontSize: 11,
               ),
               maxLines: 1,
@@ -108,13 +110,6 @@ class _HomeViewState extends State<HomeView> {
     );
   }
 }
-
-
-// ===================================================================
-// BẮT ĐẦU PHẦN SỬA LỖI
-// ===================================================================
-
-// THÊM 3 DÒNG NÀY VÀO ĐỂ ĐỊNH NGHĨA StatefulWidget
 class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key});
   @override

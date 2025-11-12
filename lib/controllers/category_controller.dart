@@ -20,21 +20,18 @@ class CategoryController {
 
   String? get currentUid => _auth.currentUser?.uid;
 
-  /// Stream danh mục của user đang đăng nhập
   Stream<List<CategoryModel>> watchMyCategories() {
     final uid = currentUid;
     if (uid == null) {
-      // Trả stream rỗng nếu chưa đăng nhập
       return const Stream<List<CategoryModel>>.empty();
     }
     return _repo.watchByUser(uid);
   }
 
-  /// Thêm danh mục mới
   Future<void> addCategory({
     required String name,
     required num limitAmount,
-    required String period, // weekly|monthly|quarterly|yearly
+    required String period,
   }) async {
     final uid = currentUid;
     if (uid == null) throw 'Chưa đăng nhập';
@@ -48,7 +45,6 @@ class CategoryController {
     await _repo.add(model);
   }
 
-  /// Cập nhật danh mục
   Future<void> updateCategory({
     required String id,
     String? name,
@@ -63,6 +59,5 @@ class CategoryController {
     await _repo.update(id, data);
   }
 
-  /// Xoá danh mục
   Future<void> deleteCategory(String id) => _repo.delete(id);
 }
