@@ -104,4 +104,25 @@ class TransactionController {
     final pr = stats.rangeOf(p);
     return _txRepo.watchByDateRange(u, pr.start, pr.end);
   }
+  Stream<Map<String, num>> watchTotalSpentPerCategory({Period period = Period.month}) {
+    return watchByPeriod(period).map((transactions) {
+
+      final Map<String, num> spentPerCategory = {};
+
+      for (final tx in transactions) {
+        // Chỉ tính toán cho các giao dịch "chi tiêu" (expense)
+        if (tx.type == 'expense' && tx.categoryId != null) {
+
+          spentPerCategory.update(
+            tx.categoryId!,
+                (value) => value + tx.amount,
+            ifAbsent: () => tx.amount,
+          );
+        }
+      }
+
+      // Trả về map kết quả
+      return spentPerCategory;
+    });
+  }
 }

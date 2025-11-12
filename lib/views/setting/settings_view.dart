@@ -4,11 +4,14 @@ import 'package:quan_ly_chi_tieu/views/categories/category_list_view.dart';
 import '../../../services/auth_service.dart';
 
 class SettingsView extends StatefulWidget {
-  const SettingsView({super.key});
+  final VoidCallback? onBack;
+
+  const SettingsView({super.key, this.onBack});
 
   @override
   State<SettingsView> createState() => _SettingsViewState();
 }
+
 
 class _SettingsViewState extends State<SettingsView> {
   final _auth = AuthService();
@@ -20,14 +23,18 @@ class _SettingsViewState extends State<SettingsView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
+      // ...
       appBar: AppBar(
-        title: const Text('Cài đặt', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        // ...
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black87),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            if (widget.onBack != null) {
+              widget.onBack!();
+            } else {
+              Navigator.of(context).pop();
+            }
+          },
         ),
       ),
       body: SingleChildScrollView(
@@ -37,10 +44,8 @@ class _SettingsViewState extends State<SettingsView> {
             children: [
               _buildProfileHeader(),
               const SizedBox(height: 24),
-
               _buildSettingsGroup("TÀI KHOẢN", [
                 _buildSettingsTile(Icons.person_outline, 'Thông tin cá nhân', onTap: _updateDisplayName),
-
                 _buildSettingsTile(
                     Icons.category_outlined,
                     'Quản lý danh mục',
@@ -48,10 +53,8 @@ class _SettingsViewState extends State<SettingsView> {
                       Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoryListView()));
                     }
                 ),
-
                 _buildSettingsTile(Icons.lock_outline, 'Đổi mật khẩu', onTap: _changePassword),
               ]),
-
               const SizedBox(height: 16),
               _buildSettingsGroup("CHUNG", [
                 _buildSettingsTile(Icons.notifications_none_outlined, 'Thông báo'),
