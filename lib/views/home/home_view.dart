@@ -219,6 +219,7 @@ class _OverviewTabState extends State<OverviewTab> {
   Widget _buildIncomeExpenseItem(IconData icon, String label, double amount, Color color) {
     return Row(
       children: [
+        // ignore: deprecated_member_use
         CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color, size: 20)),
         const SizedBox(width: 8),
         Column(
@@ -238,6 +239,7 @@ class _OverviewTabState extends State<OverviewTab> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        // ignore: deprecated_member_use
         boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 10)],
       ),
       child: Column(

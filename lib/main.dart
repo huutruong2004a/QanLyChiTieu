@@ -4,12 +4,15 @@ import 'firebase_options.dart';
 import 'services/auth_service.dart';
 import 'views/auth/login_view.dart';
 import 'views/home/home_view.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
 
 final auth = AuthService();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await initializeDateFormatting('vi_VN', null);
   runApp(const MyApp());
 }
 

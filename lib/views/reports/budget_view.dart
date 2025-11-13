@@ -70,8 +70,8 @@ class _BudgetViewState extends State<BudgetView> {
           ));
         },
         backgroundColor: const Color(0xFF27AE60),
-        child: const Icon(Icons.add, color: Colors.white),
         shape: const CircleBorder(),
+        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }
@@ -181,6 +181,7 @@ class _BudgetViewState extends State<BudgetView> {
           children: [
             Row(
               children: [
+                // ignore: deprecated_member_use
                 CircleAvatar(backgroundColor: progressColor.withOpacity(0.1), child: Icon(Icons.restaurant, color: progressColor)),
                 const SizedBox(width: 12),
                 Text(budget.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),

@@ -18,7 +18,7 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
   late final TransactionController _controller;
 
   // States để quản lý bộ lọc
-  Period _period = Period.month;
+  final Period _period = Period.month;
   String? _typeFilter; // 'income' hoặc 'expense'
   String? _categoryFilterId; // ID của danh mục được chọn
 
@@ -51,7 +51,9 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
                   txs = txs.where((t) => t.type == _typeFilter).toList();
                 }
                 if (_categoryFilterId != null) {
-                  txs = txs.where((t) => t.categoryId == _categoryFilterId).toList();
+                  txs = txs
+                      .where((t) => t.categoryId == _categoryFilterId)
+                      .toList();
                 }
 
                 if (txs.isEmpty) {
@@ -66,14 +68,16 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
 
                     // Nhóm giao dịch theo ngày
                     final groups = _groupTransactionsByDate(txs);
-                    final sortedDates = groups.keys.toList()..sort((a, b) => b.compareTo(a));
+                    final sortedDates = groups.keys.toList()
+                      ..sort((a, b) => b.compareTo(a));
 
                     return ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: sortedDates.length,
                       itemBuilder: (context, index) {
                         final date = sortedDates[index];
-                        final transactions = groups[date]!..sort((a, b) => b.date.compareTo(a.date));
+                        final transactions = groups[date]!
+                          ..sort((a, b) => b.date.compareTo(a.date));
                         return _buildDaySection(date, transactions, nameById);
                       },
                     );
@@ -85,10 +89,12 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () { /* TODO: Mở màn hình thêm giao dịch */ },
+        onPressed: () {
+          /* TODO: Mở màn hình thêm giao dịch */
+        },
         backgroundColor: const Color(0xFF27AE60),
-        child: const Icon(Icons.add, color: Colors.white),
         shape: const CircleBorder(),
+        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }
@@ -97,7 +103,10 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
 
   AppBar _buildAppBar() {
     return AppBar(
-      title: const Text('Lịch sử giao dịch', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+      title: const Text(
+        'Lịch sử giao dịch',
+        style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
+      ),
       backgroundColor: Colors.transparent,
       elevation: 0,
       leading: IconButton(
@@ -154,45 +163,57 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
       child: Chip(
         label: Text(_typeFilter?.capitalize() ?? 'Loại'),
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: Colors.grey.shade300)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: Colors.grey.shade300),
+        ),
       ),
     );
   }
 
   Widget _buildCategoryFilterChip() {
     return StreamBuilder<List<CategoryModel>>(
-        stream: _controller.watchMyCategories(),
-        builder: (context, catSnap) {
-          final cats = catSnap.data ?? [];
-          return PopupMenuButton<String?>(
-            onSelected: (value) => setState(() => _categoryFilterId = value),
-            itemBuilder: (context) => [
-              const PopupMenuItem(value: null, child: Text('Tất cả danh mục')),
-              ...cats.map((c) => PopupMenuItem(value: c.id, child: Text(c.name))),
-            ],
-            child: Chip(
-              // DÒNG BỊ LỖI NẰM Ở ĐÂY
-              label: Text(
-                  cats.firstWhere(
-                          (c) => c.id == _categoryFilterId,
-                      // SỬA LẠI DÒNG orElse NÀY
-                      orElse: () => CategoryModel(
-                          id: '',
-                          name: 'Danh mục',
-                          userId: '',        // <--- Thêm giá trị giả
-                          limitAmount: 0     // <--- Thêm giá trị giả
-                      )
-                  ).name
-              ),
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: Colors.grey.shade300)),
+      stream: _controller.watchMyCategories(),
+      builder: (context, catSnap) {
+        final cats = catSnap.data ?? [];
+        return PopupMenuButton<String?>(
+          onSelected: (value) => setState(() => _categoryFilterId = value),
+          itemBuilder: (context) => [
+            const PopupMenuItem(value: null, child: Text('Tất cả danh mục')),
+            ...cats.map((c) => PopupMenuItem(value: c.id, child: Text(c.name))),
+          ],
+          child: Chip(
+            // DÒNG BỊ LỖI NẰM Ở ĐÂY
+            label: Text(
+              cats
+                  .firstWhere(
+                    (c) => c.id == _categoryFilterId,
+                    // SỬA LẠI DÒNG orElse NÀY
+                    orElse: () => CategoryModel(
+                      id: '',
+                      name: 'Danh mục',
+                      userId: '', // <--- Thêm giá trị giả
+                      limitAmount: 0, // <--- Thêm giá trị giả
+                    ),
+                  )
+                  .name,
             ),
-          );
-        }
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: Colors.grey.shade300),
+            ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildDaySection(DateTime date, List<TransactionModel> transactions, Map<String, String> nameById) {
+  Widget _buildDaySection(
+    DateTime date,
+    List<TransactionModel> transactions,
+    Map<String, String> nameById,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -200,7 +221,11 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
           padding: const EdgeInsets.only(top: 16.0, bottom: 8.0),
           child: Text(
             _formatSectionDate(date),
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: Colors.black87,
+            ),
           ),
         ),
         ...transactions.map((tx) => _buildTransactionTile(tx, nameById)),
@@ -208,12 +233,19 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
     );
   }
 
-  Widget _buildTransactionTile(TransactionModel tx, Map<String, String> nameById) {
+  Widget _buildTransactionTile(
+    TransactionModel tx,
+    Map<String, String> nameById,
+  ) {
     final isIncome = tx.type == 'income';
     final color = isIncome ? Colors.green : Colors.red;
-    final categoryName = isIncome ? 'Thu nhập' : (nameById[tx.categoryId] ?? 'Chưa phân loại');
+    final categoryName = isIncome
+        ? 'Thu nhập'
+        : (nameById[tx.categoryId] ?? 'Chưa phân loại');
     // TODO: Lấy icon từ category model
-    final icon = isIncome ? Icons.account_balance_wallet_outlined : Icons.restaurant;
+    final icon = isIncome
+        ? Icons.account_balance_wallet_outlined
+        : Icons.restaurant;
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -223,7 +255,10 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
           backgroundColor: const Color(0xFFE8F5E9),
           child: Icon(icon, color: Colors.green.shade700, size: 20),
         ),
-        title: Text(tx.note ?? categoryName, style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          tx.note ?? categoryName,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         subtitle: Text(categoryName),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -231,7 +266,11 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
           children: [
             Text(
               '${isIncome ? '+' : '-'}${_fmtMoney(tx.amount)}đ',
-              style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -246,7 +285,9 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
 
   // ===== CÁC HÀM LOGIC VÀ HELPER =====
 
-  Map<DateTime, List<TransactionModel>> _groupTransactionsByDate(List<TransactionModel> transactions) {
+  Map<DateTime, List<TransactionModel>> _groupTransactionsByDate(
+    List<TransactionModel> transactions,
+  ) {
     final groups = <DateTime, List<TransactionModel>>{};
     for (final tx in transactions) {
       final dateKey = DateTime(tx.date.year, tx.date.month, tx.date.day);
@@ -266,13 +307,13 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
       return 'Hôm qua, ${DateFormat('dd/MM').format(date)}';
     } else {
       // 'Thứ Sáu, 12/07'
-      return '${DateFormat('EEEE, dd/MM', 'vi_VN').format(date)}';
+      return DateFormat('EEEE, dd/MM', 'vi_VN').format(date);
     }
   }
 
   String _fmtMoney(num v) => NumberFormat.decimalPattern('vi_VN').format(v);
 
-// ... (Bạn có thể giữ lại hàm _confirmDelete và _TxDismissibleTile nếu muốn có chức năng trượt để xóa)
+  // ... (Bạn có thể giữ lại hàm _confirmDelete và _TxDismissibleTile nếu muốn có chức năng trượt để xóa)
 }
 
 // ===== WIDGET PHỤ TRỢ =====
@@ -284,9 +325,16 @@ class _Empty extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.receipt_long_outlined, size: 56, color: Colors.grey.shade400),
+          Icon(
+            Icons.receipt_long_outlined,
+            size: 56,
+            color: Colors.grey.shade400,
+          ),
           const SizedBox(height: 8),
-          Text('Không có giao dịch nào', style: TextStyle(color: Colors.grey.shade600)),
+          Text(
+            'Không có giao dịch nào',
+            style: TextStyle(color: Colors.grey.shade600),
+          ),
         ],
       ),
     );
