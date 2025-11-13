@@ -126,6 +126,7 @@ class _ReportViewState extends State<ReportView> {
           color: isSelected ? Colors.white : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           boxShadow: isSelected
+              // ignore: deprecated_member_use
               ? [BoxShadow(color: Colors.grey.withOpacity(0.2), spreadRadius: 1, blurRadius: 5)]
               : [],
         ),
@@ -202,6 +203,7 @@ class _ReportViewState extends State<ReportView> {
                       belowBarData: BarAreaData(
                         show: true,
                         gradient: LinearGradient(
+                          // ignore: deprecated_member_use
                           colors: [Colors.green.withOpacity(0.3), Colors.green.withOpacity(0.0)],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
@@ -331,6 +333,7 @@ class _ReportViewState extends State<ReportView> {
           children: [
             Row(
               children: [
+                // ignore: deprecated_member_use
                 CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color)),
                 const SizedBox(width: 12),
                 Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),

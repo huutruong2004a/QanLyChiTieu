@@ -137,7 +137,7 @@ class _SettingsViewState extends State<SettingsView> {
       title: Text(title),
       value: value,
       onChanged: onChanged,
-      activeColor: const Color(0xFF26DE81),
+      activeThumbColor: const Color(0xFF26DE81),
     );
   }
 

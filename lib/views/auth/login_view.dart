@@ -104,6 +104,7 @@ class _LoginViewState extends State<LoginView> {
         Container(
           padding: const EdgeInsets.all(16.0),
           decoration: BoxDecoration(
+            // ignore: deprecated_member_use
             color: Colors.green.withOpacity(0.1),
             shape: BoxShape.circle,
           ),
