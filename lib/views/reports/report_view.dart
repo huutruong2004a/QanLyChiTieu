@@ -71,7 +71,7 @@ class _ReportViewState extends State<ReportView> {
                   const SizedBox(height: 24),
                   _buildTrendCard(stats),
                   const SizedBox(height: 24),
-                  ExpensePieChartWidget(stats: stats),
+                  ExpensePieChartWidget(stats: stats, cats: cats),
                   const SizedBox(height: 24),
                   _buildCategoryList(stats),
                 ],
@@ -233,7 +233,7 @@ class _ReportViewState extends State<ReportView> {
                     horizontalLines: [
                       HorizontalLine(
                         y: 0,
-                        color: Colors.grey.withOpacity(0.5),
+                        color: Colors.grey.withAlpha(128),
                         strokeWidth: 1,
                         dashArray: [5, 5],
                       ),
@@ -277,8 +277,8 @@ class _ReportViewState extends State<ReportView> {
                         show: true,
                         gradient: LinearGradient(
                           colors: [
-                            Colors.green.withOpacity(0.3),
-                            Colors.green.withOpacity(0.0),
+                            Colors.green.withAlpha(77),
+                            Colors.green.withAlpha(0),
                           ],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
@@ -290,8 +290,8 @@ class _ReportViewState extends State<ReportView> {
                         show: true,
                         gradient: LinearGradient(
                           colors: [
-                            Colors.red.withOpacity(0.3),
-                            Colors.red.withOpacity(0.0),
+                            Colors.red.withAlpha(77),
+                            Colors.red.withAlpha(0),
                           ],
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
@@ -348,7 +348,6 @@ class _ReportViewState extends State<ReportView> {
   Widget _buildCategoryList(TxStats stats) {
     final categoryExpenses = stats.expenseByCategoryName;
     final totalExpense = stats.totalExpense;
-    int colorIndex = 0;
 
     final sortedEntries = categoryExpenses.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
@@ -361,11 +360,13 @@ class _ReportViewState extends State<ReportView> {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 10),
-        ...sortedEntries.map((entry) {
+        ...sortedEntries.asMap().entries.map((indexedEntry) {
+          final index = indexedEntry.key;
+          final entry = indexedEntry.value;
           final categoryName = entry.key;
           final amount = entry.value;
           final percentage = totalExpense > 0 ? (amount / totalExpense) : 0.0;
-          final color = _colorPalette[colorIndex++ % _colorPalette.length];
+          final color = _colorPalette[index % _colorPalette.length];
           final iconData =
               {
                 'Ăn uống': Icons.restaurant,
@@ -402,7 +403,7 @@ class _ReportViewState extends State<ReportView> {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: color.withOpacity(0.1),
+                  backgroundColor: color.withAlpha(26),
                   child: Icon(icon, color: color),
                 ),
                 const SizedBox(width: 12),
@@ -428,7 +429,7 @@ class _ReportViewState extends State<ReportView> {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  '${(percentage * 100).toStringAsFixed(0)}%',
+                  '${(percentage * 100).toStringAsFixed(1)}%',
                   style: const TextStyle(color: Colors.grey),
                 ),
               ],
@@ -449,7 +450,12 @@ class _ReportViewState extends State<ReportView> {
 
 class ExpensePieChartWidget extends StatefulWidget {
   final TxStats stats;
-  const ExpensePieChartWidget({super.key, required this.stats});
+  final List<CategoryModel> cats;
+  const ExpensePieChartWidget({
+    super.key,
+    required this.stats,
+    required this.cats,
+  });
 
   @override
   State<ExpensePieChartWidget> createState() => _ExpensePieChartWidgetState();
@@ -464,6 +470,8 @@ class _ExpensePieChartWidgetState extends State<ExpensePieChartWidget> {
     final totalExpense = widget.stats.totalExpense > 0
         ? widget.stats.totalExpense
         : 1;
+    final sortedEntries = pieData.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
 
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -499,21 +507,23 @@ class _ExpensePieChartWidgetState extends State<ExpensePieChartWidget> {
                   borderData: FlBorderData(show: false),
                   sectionsSpace: 2,
                   centerSpaceRadius: 60,
-                  sections: List.generate(pieData.entries.length, (i) {
+                  sections: List.generate(sortedEntries.length, (i) {
                     final isTouched = i == _touchedPieIndex;
                     final fontSize = isTouched ? 16.0 : 12.0;
                     final radius = isTouched ? 40.0 : 30.0;
-                    final entry = pieData.entries.elementAt(i);
-                    final percentage = (entry.value / totalExpense * 100)
-                        .toStringAsFixed(1);
+                    final entry = sortedEntries[i];
+                    final percentage = (entry.value / totalExpense * 100);
+                    final percentageText = percentage.toStringAsFixed(1);
                     final color = _colorPalette[i % _colorPalette.length];
 
                     return PieChartSectionData(
                       color: color,
                       value: entry.value.toDouble(),
-                      title: isTouched
-                          ? '${entry.key}\n$percentage%'
-                          : '${percentage}%',
+                      title: percentage < 4 && !isTouched
+                          ? ''
+                          : isTouched
+                          ? '${entry.key}\n$percentageText%'
+                          : '$percentageText%',
                       radius: radius,
                       titleStyle: TextStyle(
                         fontSize: fontSize,
