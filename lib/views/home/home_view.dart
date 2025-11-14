@@ -23,7 +23,6 @@ class _HomeViewState extends State<HomeView> {
     _pages = <Widget>[
       const OverviewTab(),
       ReportView(onBack: () => _onItemTapped(0)),
-      // THAY ĐỔI 1: Thay thế Container() bằng BudgetView
       BudgetView(onBack: () => _onItemTapped(0)), // <-- SỬA DÒNG NÀY
       SettingsView(onBack: () => _onItemTapped(0)),
     ];
@@ -38,16 +37,15 @@ class _HomeViewState extends State<HomeView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _pages,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: _pages),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'fab_home',
         onPressed: () {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => TransactionCreateView(controller: TransactionController()),
+              builder: (_) =>
+                  TransactionCreateView(controller: TransactionController()),
             ),
           );
         },
@@ -69,9 +67,17 @@ class _HomeViewState extends State<HomeView> {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           Expanded(child: _buildNavItem(Icons.home_outlined, 'Tổng quan', 0)),
-          Expanded(child: _buildNavItem(Icons.bar_chart_outlined, 'Báo cáo', 1)),
+          Expanded(
+            child: _buildNavItem(Icons.bar_chart_outlined, 'Báo cáo', 1),
+          ),
           const SizedBox(width: 48),
-          Expanded(child: _buildNavItem(Icons.account_balance_wallet_outlined, 'Ngân sách', 2)),
+          Expanded(
+            child: _buildNavItem(
+              Icons.account_balance_wallet_outlined,
+              'Ngân sách',
+              2,
+            ),
+          ),
           Expanded(child: _buildNavItem(Icons.person_outline, 'Tài khoản', 3)),
         ],
       ),
@@ -110,6 +116,7 @@ class _HomeViewState extends State<HomeView> {
     );
   }
 }
+
 class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key});
   @override
@@ -119,7 +126,10 @@ class OverviewTab extends StatefulWidget {
 // Lớp State bây giờ đã có StatefulWidget tương ứng
 class _OverviewTabState extends State<OverviewTab> {
   bool _isBalanceVisible = true;
-  final currencyFormatter = NumberFormat.currency(locale: 'vi_VN', symbol: 'VNĐ');
+  final currencyFormatter = NumberFormat.currency(
+    locale: 'vi_VN',
+    symbol: 'VNĐ',
+  );
   int _selectedChipIndex = 1;
 
   @override
@@ -157,7 +167,10 @@ class _OverviewTabState extends State<OverviewTab> {
         padding: const EdgeInsets.only(left: 16.0),
         child: GestureDetector(
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsView()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsView()),
+            );
           },
           child: const CircleAvatar(
             backgroundColor: Color(0xFFFDECDA),
@@ -165,12 +178,19 @@ class _OverviewTabState extends State<OverviewTab> {
           ),
         ),
       ),
-      title: const Text('Tổng quan', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+      title: const Text(
+        'Tổng quan',
+        style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
+      ),
       centerTitle: true,
       actions: [
         IconButton(
           onPressed: () {},
-          icon: const Icon(Icons.notifications_none_outlined, color: Colors.black54, size: 28),
+          icon: const Icon(
+            Icons.notifications_none_outlined,
+            color: Colors.black54,
+            size: 28,
+          ),
         ),
         const SizedBox(width: 8),
       ],
@@ -183,7 +203,13 @@ class _OverviewTabState extends State<OverviewTab> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 10)],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 1,
+            blurRadius: 10,
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,24 +217,49 @@ class _OverviewTabState extends State<OverviewTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Số dư hiện tại', style: TextStyle(color: Colors.grey)),
+              const Text(
+                'Số dư hiện tại',
+                style: TextStyle(color: Colors.grey),
+              ),
               IconButton(
-                onPressed: () => setState(() => _isBalanceVisible = !_isBalanceVisible),
-                icon: Icon(_isBalanceVisible ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Colors.grey),
+                onPressed: () =>
+                    setState(() => _isBalanceVisible = !_isBalanceVisible),
+                icon: Icon(
+                  _isBalanceVisible
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: Colors.grey,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            _isBalanceVisible ? currencyFormatter.format(balance) : '•••••••••• VNĐ',
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black87),
+            _isBalanceVisible
+                ? currencyFormatter.format(balance)
+                : '•••••••••• VNĐ',
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
           ),
           const SizedBox(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildIncomeExpenseItem(Icons.arrow_upward, 'Thu nhập', income, Colors.green),
-              _buildIncomeExpenseItem(Icons.arrow_downward, 'Chi tiêu', expense, Colors.red),
+              _buildIncomeExpenseItem(
+                Icons.arrow_upward,
+                'Thu nhập',
+                income,
+                Colors.green,
+              ),
+              _buildIncomeExpenseItem(
+                Icons.arrow_downward,
+                'Chi tiêu',
+                expense,
+                Colors.red,
+              ),
             ],
           ),
         ],
@@ -216,19 +267,30 @@ class _OverviewTabState extends State<OverviewTab> {
     );
   }
 
-  Widget _buildIncomeExpenseItem(IconData icon, String label, double amount, Color color) {
+  Widget _buildIncomeExpenseItem(
+    IconData icon,
+    String label,
+    double amount,
+    Color color,
+  ) {
     return Row(
       children: [
         // ignore: deprecated_member_use
-        CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color, size: 20)),
+        CircleAvatar(
+          backgroundColor: color.withOpacity(0.1),
+          child: Icon(icon, color: color, size: 20),
+        ),
         const SizedBox(width: 8),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: const TextStyle(color: Colors.grey)),
-            Text(NumberFormat.decimalPattern('vi_VN').format(amount), style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              NumberFormat.decimalPattern('vi_VN').format(amount),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ],
-        )
+        ),
       ],
     );
   }
@@ -240,12 +302,21 @@ class _OverviewTabState extends State<OverviewTab> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         // ignore: deprecated_member_use
-        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 10)],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 1,
+            blurRadius: 10,
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Báo cáo chi tiêu', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            'Báo cáo chi tiêu',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -258,7 +329,10 @@ class _OverviewTabState extends State<OverviewTab> {
           const SizedBox(height: 20),
           Text('Tổng chi tiêu', style: TextStyle(color: Colors.grey[600])),
           const SizedBox(height: 8),
-          Text(currencyFormatter.format(totalExpense), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          Text(
+            currencyFormatter.format(totalExpense),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -307,11 +381,17 @@ class _OverviewTabState extends State<OverviewTab> {
         Container(
           height: 60,
           width: 30,
-          decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(
+            color: Colors.grey[200],
+            borderRadius: BorderRadius.circular(8),
+          ),
           alignment: Alignment.bottomCenter,
           child: Container(
             height: 60 * percentage,
-            decoration: BoxDecoration(color: const Color(0xFFD5F5E3), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+              color: const Color(0xFFD5F5E3),
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -326,30 +406,65 @@ class _OverviewTabState extends State<OverviewTab> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Giao dịch gần đây', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Giao dịch gần đây',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             TextButton(
               onPressed: () {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const TransactionHistoryView()));
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const TransactionHistoryView(),
+                  ),
+                );
               },
               child: const Text('Xem tất cả'),
             ),
           ],
         ),
         const SizedBox(height: 10),
-        _buildTransactionTile(Icons.restaurant, 'Ăn trưa bạn bè', 'Ăn uống', -350000, 'Hôm nay'),
-        _buildTransactionTile(Icons.shopping_bag_outlined, 'Mua sắm cuối tuần', 'Mua sắm', -1250000, 'Hôm qua'),
-        _buildTransactionTile(Icons.receipt_long, 'Lương tháng 10', 'Thu nhập', 25000000, '01/11/2023'),
+        _buildTransactionTile(
+          Icons.restaurant,
+          'Ăn trưa bạn bè',
+          'Ăn uống',
+          -350000,
+          'Hôm nay',
+        ),
+        _buildTransactionTile(
+          Icons.shopping_bag_outlined,
+          'Mua sắm cuối tuần',
+          'Mua sắm',
+          -1250000,
+          'Hôm qua',
+        ),
+        _buildTransactionTile(
+          Icons.receipt_long,
+          'Lương tháng 10',
+          'Thu nhập',
+          25000000,
+          '01/11/2023',
+        ),
       ],
     );
   }
 
-  Widget _buildTransactionTile(IconData icon, String title, String category, double amount, String date) {
+  Widget _buildTransactionTile(
+    IconData icon,
+    String title,
+    String category,
+    double amount,
+    String date,
+  ) {
     final bool isIncome = amount > 0;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       child: ListTile(
-        leading: CircleAvatar(backgroundColor: Colors.grey.shade100, child: Icon(icon, color: Colors.black54)),
+        leading: CircleAvatar(
+          backgroundColor: Colors.grey.shade100,
+          child: Icon(icon, color: Colors.black54),
+        ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(category),
         trailing: Column(
@@ -358,9 +473,15 @@ class _OverviewTabState extends State<OverviewTab> {
           children: [
             Text(
               currencyFormatter.format(amount).replaceAll('VNĐ', '').trim(),
-              style: TextStyle(color: isIncome ? Colors.green : Colors.red, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: isIncome ? Colors.green : Colors.red,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-            Text(date, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            Text(
+              date,
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
+            ),
           ],
         ),
       ),
