@@ -51,9 +51,9 @@ class TransactionRepository {
     if (categoryId != null) q = q.where('categoryId', isEqualTo: categoryId);
 
     return q.snapshots().map(
-      (s) => s.docs.map(TransactionModel.fromDoc).toList(),
-    );
-    // 🔔 Nhớ tạo composite index nếu Firestore yêu cầu khi combine nhiều where/orderBy.
+          (s) => s.docs.map(TransactionModel.fromDoc).toList(),
+        );
+    // Nhớ tạo composite index nếu Firestore yêu cầu khi combine nhiều where/orderBy.
   }
 
   /// Lấy N giao dịch mới nhất của 1 user (realtime).
@@ -65,5 +65,45 @@ class TransactionRepository {
         .limit(limit)
         .snapshots()
         .map((s) => s.docs.map(TransactionModel.fromDoc).toList());
+  }
+
+  // --------------------------------------------------
+  //  TÍNH TỔNG THU & TỔNG CHI (REALTIME) CHO 1 USER
+  //  Dùng cho màn Tổng quan / Số dư hiện tại
+  // --------------------------------------------------
+  Stream<Map<String, num>> watchSummary(String userId) {
+    return db
+        .collection(_col)
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map((query) {
+      num income = 0;
+      num expense = 0;
+
+      for (final doc in query.docs) {
+        final data = doc.data();
+        final type = (data['type'] ?? 'expense') as String;
+        final amountRaw = data['amount'];
+
+        num amount = 0;
+        if (amountRaw is int) {
+          amount = amountRaw;
+        } else if (amountRaw is double) {
+          amount = amountRaw;
+        }
+
+        if (type == 'income') {
+          income += amount;
+        } else {
+          // mặc định coi mọi thứ khác 'income' là 'expense'
+          expense += amount;
+        }
+      }
+
+      return {
+        'income': income,
+        'expense': expense,
+      };
+    });
   }
 }

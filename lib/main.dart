@@ -6,7 +6,6 @@ import 'views/auth/login_view.dart';
 import 'views/home/home_view.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-
 final auth = AuthService();
 
 void main() async {
