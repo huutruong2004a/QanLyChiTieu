@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class TransactionModel {
   final String id;
   final String userId;
+
   /// 'expense' | 'income'
   final String type;
   final num amount;
@@ -40,15 +41,15 @@ class TransactionModel {
   }
 
   Map<String, dynamic> toMap() => {
-        'userId': userId,
-        'type': type,
-        'amount': amount,
-        'categoryId': categoryId,
-        'date': Timestamp.fromDate(date),
-        'note': note,
-        if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
-        if (updatedAt != null) 'updatedAt': Timestamp.fromDate(updatedAt!),
-      };
+    'userId': userId,
+    'type': type,
+    'amount': amount,
+    'categoryId': categoryId,
+    'date': Timestamp.fromDate(date),
+    'note': note,
+    if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
+    if (updatedAt != null) 'updatedAt': Timestamp.fromDate(updatedAt!),
+  };
 
   TransactionModel copyWith({
     String? type,

@@ -381,6 +381,7 @@ class _ReportViewState extends State<ReportView> {
             amount,
             percentage,
           );
+          // ignore: unnecessary_to_list_in_spreads
         }).toList(),
       ],
     );
@@ -451,6 +452,7 @@ class _ReportViewState extends State<ReportView> {
 class ExpensePieChartWidget extends StatefulWidget {
   final TxStats stats;
   final List<CategoryModel> cats;
+
   const ExpensePieChartWidget({
     super.key,
     required this.stats,
@@ -467,9 +469,36 @@ class _ExpensePieChartWidgetState extends State<ExpensePieChartWidget> {
   @override
   Widget build(BuildContext context) {
     final pieData = widget.stats.expenseByCategoryName;
+
+    // 👉 FIX 1: Nếu không có dữ liệu => không vẽ PieChart
+    if (pieData.isEmpty) {
+      return Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: const Padding(
+          padding: EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Cơ cấu chi tiêu',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 16),
+              Text(
+                'Hiện chưa có dữ liệu chi tiêu để hiển thị biểu đồ.',
+                style: TextStyle(color: Colors.grey),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Nếu có dữ liệu thì tiếp tục như cũ
     final totalExpense = widget.stats.totalExpense > 0
         ? widget.stats.totalExpense
         : 1;
+
     final sortedEntries = pieData.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
