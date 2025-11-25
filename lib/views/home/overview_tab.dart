@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../setting/settings_view.dart';
 import '../../../repositories/transaction_repository.dart';
+import '../../../services/report_service.dart'; // <-- thêm
 import 'widgets/balance_card.dart';
 import 'widgets/expense_report_card.dart';
 import 'widgets/recent_transactions_section.dart';
@@ -17,9 +18,20 @@ class OverviewTab extends StatefulWidget {
 
 class _OverviewTabState extends State<OverviewTab> {
   bool _isBalanceVisible = true;
-  int _selectedChipIndex = 1;
+  int _selectedChipIndex = 1; // 0: tuần này, 1: tháng này, 2: năm nay
 
   final formatter = NumberFormat.currency(locale: 'vi_VN', symbol: 'VNĐ');
+
+  late final TransactionRepository _transactionRepo;
+  late final ReportService _reportService;
+
+  @override
+  void initState() {
+    super.initState();
+    final db = FirebaseFirestore.instance;
+    _transactionRepo = TransactionRepository(db);
+    _reportService = ReportService(db);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,12 +45,10 @@ class _OverviewTabState extends State<OverviewTab> {
       );
     }
 
-    final repo = TransactionRepository(FirebaseFirestore.instance);
-
     return Scaffold(
       appBar: _appBar(context),
       body: StreamBuilder<Map<String, num>>(
-        stream: repo.watchSummary(user.uid),
+        stream: _transactionRepo.watchSummary(user.uid),
         builder: (context, snapshot) {
           // Mặc định = 0 nếu chưa có dữ liệu
           final data = snapshot.data ?? const <String, num>{};
@@ -67,7 +77,8 @@ class _OverviewTabState extends State<OverviewTab> {
                   formatter: formatter,
                   selectedIndex: _selectedChipIndex,
                   onChanged: (i) => setState(() => _selectedChipIndex = i),
-                  totalExpense: expense,
+                  userId: user.uid,
+                  reportService: _reportService,
                 ),
 
                 const SizedBox(height: 24),
