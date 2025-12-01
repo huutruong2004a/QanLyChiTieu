@@ -7,8 +7,9 @@ import '../repositories/transaction_repository.dart';
 import '../repositories/category_repository.dart';
 import '../models/category_model.dart';
 import '../services/budget_service.dart';
-
 import '../services/stats_service.dart'; // Period, StatsService
+import '../services/notification_service.dart';
+import '../main.dart'; // Import để sử dụng appNotificationService global
 
 class TransactionController {
   TransactionController({
@@ -18,6 +19,7 @@ class TransactionController {
     CategoryRepository? catRepo,
     BudgetService? budgetService,
     StatsService? statsService,
+    NotificationService? notificationService,
   }) : _auth = auth ?? FirebaseAuth.instance,
        _txRepo =
            txRepo ??
@@ -28,12 +30,14 @@ class TransactionController {
        _budget =
            budgetService ??
            BudgetService(firestore ?? FirebaseFirestore.instance),
-       stats = statsService ?? const StatsService();
+       stats = statsService ?? const StatsService(),
+       _notification = notificationService ?? NotificationService();
 
   final FirebaseAuth _auth;
   final TransactionRepository _txRepo;
   final CategoryRepository _catRepo;
   final BudgetService _budget;
+  final NotificationService _notification;
 
   final StatsService stats;
 
@@ -56,6 +60,19 @@ class TransactionController {
       note: note,
     );
     await _txRepo.add(t);
+
+    // Lấy số dư hiện tại
+    final summary = await _txRepo.watchSummary(u).first;
+    final currentBalance =
+        ((summary['income'] ?? 0) - (summary['expense'] ?? 0)).toDouble();
+
+    // Thêm notification cho thu nhập
+    appNotificationService.addTransactionNotification(
+      type: 'thu',
+      categoryName: note ?? 'Thu nhập',
+      amount: amount,
+      currentBalance: currentBalance,
+    );
   }
 
   Future<BudgetCheckResult> addExpenseAndCheck({
@@ -79,12 +96,71 @@ class TransactionController {
     );
     await _txRepo.add(t);
 
-    return _budget.checkAfterExpense(
+    final result = await _budget.checkAfterExpense(
       userId: u,
       categoryId: categoryId,
       newExpenseAmount: amount,
       date: date,
     );
+
+    // Lấy số dư hiện tại
+    final summary = await _txRepo.watchSummary(u).first;
+    final currentBalance =
+        ((summary['income'] ?? 0) - (summary['expense'] ?? 0)).toDouble();
+
+    // Thêm notification cho chi tiêu
+    print(
+      'DEBUG: Adding transaction notification: ${result.categoryName}, $amount',
+    );
+    appNotificationService.addTransactionNotification(
+      type: 'chi',
+      categoryName: result.categoryName,
+      amount: amount,
+      currentBalance: currentBalance,
+    );
+    print(
+      'DEBUG: Total notifications: ${appNotificationService.notifications.length}',
+    );
+
+    // Gửi notification push
+    if (result.isOverLimit) {
+      // Chi tiêu vượt mức - cảnh báo nguy hiểm
+      await _notification.showBudgetOverLimitWarning(
+        categoryName: result.categoryName,
+        totalSpent: result.totalSpent,
+        limitAmount: result.limitAmount,
+        exceedAmount: result.exceedAmount,
+      );
+      // Thêm vào notification center
+      appNotificationService.addBudgetOverLimitNotification(
+        categoryName: result.categoryName,
+        totalSpent: result.totalSpent,
+        limitAmount: result.limitAmount,
+        exceedAmount: result.exceedAmount,
+      );
+    } else {
+      // Tính phần trăm sử dụng
+      final percentageUsed = (result.totalSpent / result.limitAmount) * 100;
+
+      // Nếu đã dùng trên 80% thì cảnh báo
+      if (percentageUsed >= 80) {
+        await _notification.showBudgetWarning(
+          categoryName: result.categoryName,
+          totalSpent: result.totalSpent,
+          limitAmount: result.limitAmount,
+          percentageUsed: percentageUsed,
+        );
+        // Thêm vào notification center
+        appNotificationService.addBudgetWarningNotification(
+          categoryName: result.categoryName,
+          totalSpent: result.totalSpent,
+          limitAmount: result.limitAmount,
+          percentageUsed: percentageUsed,
+        );
+      }
+    }
+
+    return result;
   }
 
   Future<void> update(String id, Map<String, dynamic> patch) =>
@@ -104,18 +180,19 @@ class TransactionController {
     final pr = stats.rangeOf(p);
     return _txRepo.watchByDateRange(u, pr.start, pr.end);
   }
-  Stream<Map<String, num>> watchTotalSpentPerCategory({Period period = Period.month}) {
-    return watchByPeriod(period).map((transactions) {
 
+  Stream<Map<String, num>> watchTotalSpentPerCategory({
+    Period period = Period.month,
+  }) {
+    return watchByPeriod(period).map((transactions) {
       final Map<String, num> spentPerCategory = {};
 
       for (final tx in transactions) {
         // Chỉ tính toán cho các giao dịch "chi tiêu" (expense)
         if (tx.type == 'expense' && tx.categoryId != null) {
-
           spentPerCategory.update(
             tx.categoryId!,
-                (value) => value + tx.amount,
+            (value) => value + tx.amount,
             ifAbsent: () => tx.amount,
           );
         }
