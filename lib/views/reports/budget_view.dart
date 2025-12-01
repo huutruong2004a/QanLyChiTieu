@@ -18,8 +18,9 @@ class BudgetView extends StatefulWidget {
 }
 
 class _BudgetViewState extends State<BudgetView> {
-  late final CategoryController _categoryController;
-  late final TransactionController _transactionController;
+  late final CategoryController _categoryController = CategoryController();
+  late final TransactionController _transactionController =
+      TransactionController();
   final currencyFormatter = NumberFormat.currency(
     locale: 'vi_VN',
     symbol: 'VNĐ',
@@ -28,8 +29,11 @@ class _BudgetViewState extends State<BudgetView> {
   @override
   void initState() {
     super.initState();
-    _categoryController = CategoryController();
-    _transactionController = TransactionController();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
   }
 
   @override
@@ -234,69 +238,219 @@ class _BudgetViewState extends State<BudgetView> {
       progressColor = Colors.purple;
     }
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                // ignore: deprecated_member_use
-                CircleAvatar(
-                  backgroundColor: progressColor.withOpacity(0.1),
-                  child: Icon(Icons.restaurant, color: progressColor),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  budget.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+    return GestureDetector(
+      onLongPress: () => _showBudgetOptionsMenu(context, budget),
+      child: Card(
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  // ignore: deprecated_member_use
+                  CircleAvatar(
+                    backgroundColor: progressColor.withOpacity(0.1),
+                    child: Icon(Icons.restaurant, color: progressColor),
                   ),
-                ),
-                const Spacer(),
-                Text(
-                  '${(percent * 100).toStringAsFixed(0)}%',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: isOverLimit ? Colors.red : Colors.black87,
+                  const SizedBox(width: 12),
+                  Text(
+                    budget.name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            LinearProgressIndicator(
-              value: percent.clamp(0.0, 1.0),
-              backgroundColor: Colors.grey.shade200,
-              color: progressColor,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(5),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Đã chi ${NumberFormat.decimalPattern('vi_VN').format(spent)} / ${NumberFormat.decimalPattern('vi_VN').format(limit)}',
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
-                ),
-                Text(
-                  isOverLimit
-                      ? 'Vượt ${NumberFormat.decimalPattern('vi_VN').format(remaining.abs())}'
-                      : 'Còn ${NumberFormat.decimalPattern('vi_VN').format(remaining)}',
-                  style: TextStyle(
-                    color: isOverLimit ? Colors.red : Colors.grey,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                  const Spacer(),
+                  PopupMenuButton<String>(
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        _editBudget(budget);
+                      } else if (value == 'delete') {
+                        _deleteBudget(budget);
+                      }
+                    },
+                    itemBuilder: (BuildContext context) => [
+                      const PopupMenuItem<String>(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            Icon(Icons.edit, size: 18, color: Colors.blue),
+                            SizedBox(width: 8),
+                            Text('Sửa hạn mức'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(Icons.delete, size: 18, color: Colors.red),
+                            SizedBox(width: 8),
+                            Text('Xoá danh mục'),
+                          ],
+                        ),
+                      ),
+                    ],
+                    child: Icon(
+                      Icons.more_vert,
+                      color: Colors.grey[600],
+                      size: 20,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 8),
+                  Text(
+                    '${(percent * 100).toStringAsFixed(0)}%',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: isOverLimit ? Colors.red : Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              LinearProgressIndicator(
+                value: percent.clamp(0.0, 1.0),
+                backgroundColor: Colors.grey.shade200,
+                color: progressColor,
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(5),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Đã chi ${NumberFormat.decimalPattern('vi_VN').format(spent)} / ${NumberFormat.decimalPattern('vi_VN').format(limit)}',
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
+                  Text(
+                    isOverLimit
+                        ? 'Vượt ${NumberFormat.decimalPattern('vi_VN').format(remaining.abs())}'
+                        : 'Còn ${NumberFormat.decimalPattern('vi_VN').format(remaining)}',
+                    style: TextStyle(
+                      color: isOverLimit ? Colors.red : Colors.grey,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  void _editBudget(CategoryModel budget) {
+    final limitController = TextEditingController(
+      text: budget.limitAmount.toString(),
+    );
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Sửa hạn mức'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Danh mục: ${budget.name}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: limitController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Hạn mức mới (VNĐ)',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.attach_money),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Huỷ'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final newLimit = num.tryParse(limitController.text);
+              if (newLimit != null && newLimit > 0) {
+                Navigator.pop(dialogContext);
+                await _categoryController.updateCategory(
+                  id: budget.id,
+                  limitAmount: newLimit,
+                );
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Cập nhật hạn mức thành công'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              } else {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Vui lòng nhập số tiền hợp lệ'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              }
+              limitController.dispose();
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+            child: const Text('Lưu', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deleteBudget(CategoryModel budget) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xoá danh mục'),
+        content: Text(
+          'Bạn chắc chắn muốn xoá danh mục "${budget.name}"?\n\nCác giao dịch của danh mục này sẽ không bị xoá, chỉ mất hạn mức chi tiêu.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Huỷ'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(dialogContext);
+              await _categoryController.deleteCategory(budget.id);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Đã xoá danh mục'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Xoá', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showBudgetOptionsMenu(BuildContext context, CategoryModel budget) {
+    // This is now handled by PopupMenuButton, but keeping for long-press support
   }
 }

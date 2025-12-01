@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:provider/provider.dart';
 
 import '../setting/settings_view.dart';
 import '../../../repositories/transaction_repository.dart';
 import '../../../services/report_service.dart'; // <-- thêm
+import '../../../services/app_notification_service.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/expense_report_card.dart';
 import 'widgets/recent_transactions_section.dart';
+import 'widgets/notification_center.dart';
 
 class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key});
@@ -117,13 +120,59 @@ class _OverviewTabState extends State<OverviewTab> {
         style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
       ),
       centerTitle: true,
-      actions: const [
-        Icon(
-          Icons.notifications_none_outlined,
-          color: Colors.black54,
-          size: 28,
+      actions: [
+        // Chuông thông báo
+        Consumer<AppNotificationService>(
+          builder: (context, notificationService, _) {
+            final unreadCount = notificationService.unreadCount;
+            return Stack(
+              children: [
+                IconButton(
+                  icon: const Icon(
+                    Icons.notifications_none_outlined,
+                    color: Colors.black54,
+                    size: 28,
+                  ),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => NotificationCenter(
+                          notificationService: notificationService,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                // Badge hiển thị số thông báo chưa đọc
+                if (unreadCount > 0)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        unreadCount > 9 ? '9+' : '$unreadCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
-        SizedBox(width: 8),
+        const SizedBox(width: 8),
       ],
     );
   }
