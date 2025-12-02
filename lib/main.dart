@@ -18,6 +18,7 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await initializeDateFormatting('vi_VN', null);
   await notificationService.initialize();
+  await appNotificationService.initPrefs();
   runApp(const MyApp());
 }
 
