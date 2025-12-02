@@ -37,7 +37,10 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F9FC),
       appBar: AppBar(
-        title: const Text('Thêm Giao Dịch Mới', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Thêm Giao Dịch Mới',
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -74,8 +77,16 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
     return SegmentedButton<_TxType>(
       // ĐẢO NGƯỢC THỨ TỰ: CHI TRƯỚC, THU SAU
       segments: const [
-        ButtonSegment(value: _TxType.expense, label: Text('Chi'), icon: Icon(Icons.arrow_downward)),
-        ButtonSegment(value: _TxType.income, label: Text('Thu'), icon: Icon(Icons.arrow_upward)),
+        ButtonSegment(
+          value: _TxType.expense,
+          label: Text('Chi'),
+          icon: Icon(Icons.arrow_downward),
+        ),
+        ButtonSegment(
+          value: _TxType.income,
+          label: Text('Thu'),
+          icon: Icon(Icons.arrow_upward),
+        ),
       ],
       selected: {_type},
       onSelectionChanged: (newSelection) {
@@ -89,7 +100,9 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
       style: SegmentedButton.styleFrom(
         foregroundColor: Colors.grey,
         selectedForegroundColor: Colors.white,
-        selectedBackgroundColor: _type == _TxType.expense ? Colors.red.shade400 : Colors.green.shade400,
+        selectedBackgroundColor: _type == _TxType.expense
+            ? Colors.red.shade400
+            : Colors.green.shade400,
       ),
     );
   }
@@ -97,7 +110,14 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
-      child: Text(title, style: TextStyle(color: Colors.grey[700], fontWeight: FontWeight.bold, fontSize: 16)),
+      child: Text(
+        title,
+        style: TextStyle(
+          color: Colors.grey[700],
+          fontWeight: FontWeight.bold,
+          fontSize: 16,
+        ),
+      ),
     );
   }
 
@@ -110,17 +130,39 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
           controller: _amount,
           textAlign: TextAlign.right,
           keyboardType: const TextInputType.numberWithOptions(decimal: false),
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, _CurrencyInputFormatter()],
-          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.black87),
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            _CurrencyInputFormatter(),
+          ],
+          style: const TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
           decoration: InputDecoration(
             filled: true,
-            fillColor: _type == _TxType.income ? const Color(0xFFD5F5E3) : const Color(0xFFFEE2E2),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+            fillColor: _type == _TxType.income
+                ? const Color(0xFFD5F5E3)
+                : const Color(0xFFFEE2E2),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(15),
+              borderSide: BorderSide.none,
+            ),
             suffixIcon: const Padding(
               padding: EdgeInsets.only(right: 16.0),
-              child: Text('đ', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.black87)),
+              child: Text(
+                'đ',
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
             ),
-            suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+            suffixIconConstraints: const BoxConstraints(
+              minWidth: 0,
+              minHeight: 0,
+            ),
           ),
           validator: (v) {
             if (v == null || v.trim().isEmpty) return 'Nhập số tiền';
@@ -144,7 +186,10 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
             hintText: 'Nhập mô tả (VD: Ăn trưa)',
             filled: true,
             fillColor: Colors.white,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: Colors.grey.shade300)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(15),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
               borderSide: BorderSide(color: Colors.grey.shade300),
@@ -157,7 +202,10 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
 
   Widget _buildOptionsSection() {
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+      ),
       child: Column(
         children: [
           // LOGIC ẨN/HIỆN DANH MỤC KHI CHỌN THU/CHI VẪN GIỮ NGUYÊN
@@ -188,7 +236,8 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
             label: DateFormat('dd/MM/yyyy').format(_date),
             onTap: () async {
               final p = await showDatePicker(
-                context: context, initialDate: _date,
+                context: context,
+                initialDate: _date,
                 firstDate: DateTime(DateTime.now().year - 3),
                 lastDate: DateTime(DateTime.now().year + 3),
               );
@@ -206,11 +255,19 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
     );
   }
 
-  Widget _buildOptionTile({required IconData icon, required String label, required VoidCallback onTap}) {
+  Widget _buildOptionTile({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     return ListTile(
       leading: Icon(icon, color: Colors.grey[700]),
       title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-      trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+      trailing: const Icon(
+        Icons.arrow_forward_ios,
+        size: 16,
+        color: Colors.grey,
+      ),
       onTap: onTap,
     );
   }
@@ -228,7 +285,10 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
           strokeWidth: 1.5,
           child: Container(
             height: 100,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(15),
+            ),
             child: const Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -253,11 +313,27 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF26DE81),
           padding: const EdgeInsets.symmetric(vertical: 16.0),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
         ),
         child: _saving
-            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
-            : const Text('Lưu', style: TextStyle(fontSize: 18.0, color: Colors.white, fontWeight: FontWeight.bold)),
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  color: Colors.white,
+                ),
+              )
+            : const Text(
+                'Lưu',
+                style: TextStyle(
+                  fontSize: 18.0,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
       ),
     );
   }
@@ -277,7 +353,9 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
         Navigator.pop(context, true);
       } else {
         if (_selectedCategory == null) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vui lòng chọn danh mục')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Vui lòng chọn danh mục')),
+          );
           setState(() => _saving = false);
           return;
         }
@@ -290,16 +368,79 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
         if (!mounted) return;
         await showDialog(
           context: context,
-          builder: (_) => AlertDialog(
-            title: Text(result.isOverLimit ? 'Vượt hạn mức!' : 'Đã lưu'),
-            content: Text(result.isOverLimit
-                ? 'Danh mục "${result.categoryName}" đã vượt hạn mức.\n'
-                'Giới hạn: ${_fmtMoney(result.limitAmount)}\n'
-                'Đã chi: ${_fmtMoney(result.totalSpent)}\n'
-                'Vượt: ${_fmtMoney(result.exceedAmount)}'
-                : 'Đã ghi nhận chi tiêu "${result.categoryName}".\n'
-                'Kỳ hiện tại: ${_fmtMoney(result.totalSpent)} / ${_fmtMoney(result.limitAmount)}'),
-            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: Row(
+              children: [
+                Icon(
+                  result.isOverLimit
+                      ? Icons.warning_amber_rounded
+                      : Icons.check_circle_rounded,
+                  color: result.isOverLimit ? Colors.orange : Colors.green,
+                  size: 28,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    result.isOverLimit ? 'Vượt hạn mức!' : 'Đã lưu',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: result.isOverLimit ? Colors.orange : Colors.green,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  result.categoryName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildInfoRow('Danh mục:', result.categoryName, Colors.blue),
+                const SizedBox(height: 8),
+                _buildInfoRow(
+                  'Giới hạn:',
+                  _fmtMoney(result.limitAmount),
+                  Colors.purple,
+                ),
+                const SizedBox(height: 8),
+                _buildInfoRow(
+                  'Đã chi:',
+                  _fmtMoney(result.totalSpent),
+                  Colors.orange,
+                ),
+                if (result.isOverLimit) ...[
+                  const SizedBox(height: 8),
+                  _buildInfoRow(
+                    'Vượt:',
+                    _fmtMoney(result.exceedAmount),
+                    Colors.red,
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text(
+                  'OK',
+                  style: TextStyle(
+                    color: Colors.teal,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
           ),
         );
         if (!mounted) return;
@@ -307,24 +448,70 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Lỗi: $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Lỗi: $e')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
-  String _fmtMoney(num v) => v.toStringAsFixed(0).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.');
+  Widget _buildInfoRow(String label, String value, Color color) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 20,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _fmtMoney(num v) => v
+      .toStringAsFixed(0)
+      .replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.');
 }
 
 class _CurrencyInputFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     if (newValue.selection.baseOffset == 0) return newValue;
     if (newValue.text.isEmpty) return const TextEditingValue(text: '0');
     final value = int.parse(newValue.text.replaceAll('.', ''));
     final formatter = NumberFormat.decimalPattern('vi_VN');
     final newText = formatter.format(value);
-    return newValue.copyWith(text: newText, selection: TextSelection.collapsed(offset: newText.length));
+    return newValue.copyWith(
+      text: newText,
+      selection: TextSelection.collapsed(offset: newText.length),
+    );
   }
 }
 
@@ -340,7 +527,10 @@ class _CategoryPicker extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
-            child: Text('Chọn danh mục', style: Theme.of(context).textTheme.titleLarge),
+            child: Text(
+              'Chọn danh mục',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
           ),
           const Divider(),
           Flexible(

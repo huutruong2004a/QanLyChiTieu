@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AppNotification {
   final String id;
@@ -18,6 +20,31 @@ class AppNotification {
     this.isRead = false,
     this.data,
   });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'message': message,
+    'type': type.toString(),
+    'timestamp': timestamp.toIso8601String(),
+    'isRead': isRead,
+    'data': data,
+  };
+
+  factory AppNotification.fromJson(Map<String, dynamic> json) {
+    return AppNotification(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      message: json['message'] as String,
+      type: NotificationType.values.firstWhere(
+        (e) => e.toString() == json['type'],
+        orElse: () => NotificationType.transactionAdded,
+      ),
+      timestamp: DateTime.parse(json['timestamp'] as String),
+      isRead: json['isRead'] as bool? ?? false,
+      data: json['data'] as Map<String, dynamic>?,
+    );
+  }
 }
 
 enum NotificationType {
@@ -29,6 +56,42 @@ enum NotificationType {
 class AppNotificationService extends ChangeNotifier {
   final List<AppNotification> _notifications = [];
   bool _isDisposed = false;
+  late SharedPreferences _prefs;
+  static const String _storageKey = 'app_notifications';
+
+  AppNotificationService() {
+    initPrefs();
+  }
+
+  Future<void> initPrefs() async {
+    _prefs = await SharedPreferences.getInstance();
+    await _loadNotifications();
+  }
+
+  Future<void> _loadNotifications() async {
+    try {
+      final jsonString = _prefs.getString(_storageKey);
+      if (jsonString != null) {
+        final List<dynamic> jsonList = jsonDecode(jsonString);
+        _notifications.clear();
+        for (var item in jsonList) {
+          _notifications.add(AppNotification.fromJson(item));
+        }
+        _safeNotifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Error loading notifications: $e');
+    }
+  }
+
+  Future<void> _saveNotifications() async {
+    try {
+      final jsonList = _notifications.map((n) => n.toJson()).toList();
+      await _prefs.setString(_storageKey, jsonEncode(jsonList));
+    } catch (e) {
+      debugPrint('Error saving notifications: $e');
+    }
+  }
 
   List<AppNotification> get notifications => _notifications;
 
@@ -78,6 +141,7 @@ class AppNotificationService extends ChangeNotifier {
       },
     );
     _notifications.insert(0, notification);
+    _saveNotifications();
     _safeNotifyListeners();
   }
 
@@ -103,6 +167,7 @@ class AppNotificationService extends ChangeNotifier {
       },
     );
     _notifications.insert(0, notification);
+    _saveNotifications();
     _safeNotifyListeners();
   }
 
@@ -131,6 +196,7 @@ class AppNotificationService extends ChangeNotifier {
       },
     );
     _notifications.insert(0, notification);
+    _saveNotifications();
     _safeNotifyListeners();
   }
 
@@ -139,6 +205,7 @@ class AppNotificationService extends ChangeNotifier {
     final index = _notifications.indexWhere((n) => n.id == notificationId);
     if (index != -1) {
       _notifications[index].isRead = true;
+      _saveNotifications();
       _safeNotifyListeners();
     }
   }
@@ -148,24 +215,28 @@ class AppNotificationService extends ChangeNotifier {
     for (var notification in _notifications) {
       notification.isRead = true;
     }
+    _saveNotifications();
     _safeNotifyListeners();
   }
 
   /// Xóa notification
   void deleteNotification(String notificationId) {
     _notifications.removeWhere((n) => n.id == notificationId);
+    _saveNotifications();
     _safeNotifyListeners();
   }
 
   /// Xóa tất cả notification
   void clearAll() {
     _notifications.clear();
+    _saveNotifications();
     _safeNotifyListeners();
   }
 
   /// Xóa notification theo loại
   void clearByType(NotificationType type) {
     _notifications.removeWhere((n) => n.type == type);
+    _saveNotifications();
     _safeNotifyListeners();
   }
 
