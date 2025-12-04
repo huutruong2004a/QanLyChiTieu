@@ -47,4 +47,11 @@ class CategoryController {
   }
 
   Future<void> deleteCategory(String id) => _repo.delete(id);
+
+  /// Restore category bị xóa
+  Future<void> restoreCategory(String id) async {
+    final cat = await _repo.getById(id);
+    if (cat == null) throw 'Category không tồn tại';
+    await _repo.update(id, {'isDeleted': false});
+  }
 }

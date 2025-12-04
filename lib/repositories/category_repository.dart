@@ -23,7 +23,10 @@ class CategoryRepository {
     });
   }
 
-  Future<void> delete(String id) => db.collection(_col).doc(id).delete();
+  Future<void> delete(String id) => db.collection(_col).doc(id).update({
+    'isDeleted': true,
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
 
   Future<CategoryModel?> getById(String id) async {
     final d = await db.collection(_col).doc(id).get();
@@ -38,6 +41,11 @@ class CategoryRepository {
         .where('userId', isEqualTo: userId)
         .orderBy('name')
         .snapshots()
-        .map((s) => s.docs.map(CategoryModel.fromDoc).toList());
+        .map(
+          (s) => s.docs
+              .map(CategoryModel.fromDoc)
+              .where((cat) => !cat.isDeleted) // Filter in code instead of query
+              .toList(),
+        );
   }
 }
