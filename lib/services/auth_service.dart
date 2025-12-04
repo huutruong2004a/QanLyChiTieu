@@ -1,8 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/user_model.dart';
 
 class AuthService {
-  AuthService({FirebaseAuth? auth}) : _auth = auth ?? FirebaseAuth.instance;
+  AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _db = firestore ?? FirebaseFirestore.instance;
   final FirebaseAuth _auth;
+  final FirebaseFirestore _db;
 
   User? get currentUser => _auth.currentUser;
 
@@ -10,6 +15,18 @@ class AuthService {
   Stream<User?> get authState => _auth.authStateChanges();
   Stream<User?> get userChanges => _auth.userChanges();
   Stream<User?> get idTokenChanges => _auth.idTokenChanges();
+
+  /// Watch current user profile từ Firestore
+  Stream<UserModel?> watchCurrentUser() {
+    final uid = currentUser?.uid;
+    if (uid == null) {
+      return const Stream<UserModel?>.empty();
+    }
+    return _db.collection('users').doc(uid).snapshots().map((snap) {
+      if (!snap.exists) return null;
+      return UserModel.fromDoc(snap);
+    });
+  }
 
   // ---- Sign in / Sign up ----
   Future<UserCredential> signIn({
@@ -41,6 +58,17 @@ class AuthService {
       }
       await cred.user?.sendEmailVerification();
       await cred.user?.reload();
+
+      // Tạo document user trong Firestore với initialBalance = null
+      if (cred.user != null) {
+        await _db.collection('users').doc(cred.user!.uid).set({
+          'email': email,
+          'displayName': displayName ?? '',
+          'createdAt': DateTime.now(),
+          'initialBalance': null,
+        });
+      }
+
       return cred;
     } on FirebaseAuthException catch (e) {
       throw _mapAuthError(e);

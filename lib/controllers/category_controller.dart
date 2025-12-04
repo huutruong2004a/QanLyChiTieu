@@ -28,35 +28,22 @@ class CategoryController {
     return _repo.watchByUser(uid);
   }
 
-  Future<void> addCategory({
-    required String name,
-    required num limitAmount,
-    required String period,
-  }) async {
+  Future<void> addCategory({required String name}) async {
     final uid = currentUid;
     if (uid == null) throw 'Chưa đăng nhập';
-    final model = CategoryModel(
-      id: 'tmp',
-      userId: uid,
-      name: name.trim(),
-      limitAmount: limitAmount,
-      period: period,
-    );
+    final model = CategoryModel(id: 'tmp', userId: uid, name: name.trim());
     await _repo.add(model);
   }
 
-  Future<void> updateCategory({
-    required String id,
-    String? name,
-    num? limitAmount,
-    String? period,
-  }) async {
+  Future<void> updateCategory({required String id, String? name}) async {
     final data = <String, Object?>{};
     if (name != null) data['name'] = name.trim();
-    if (limitAmount != null) data['limitAmount'] = limitAmount;
-    if (period != null) data['period'] = period;
     if (data.isEmpty) return;
     await _repo.update(id, data);
+  }
+
+  Future<CategoryModel?> getCategoryById(String id) {
+    return _repo.getById(id);
   }
 
   Future<void> deleteCategory(String id) => _repo.delete(id);

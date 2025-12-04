@@ -193,7 +193,6 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
                       id: '',
                       name: 'Danh mục',
                       userId: '', // <--- Thêm giá trị giả
-                      limitAmount: 0, // <--- Thêm giá trị giả
                     ),
                   )
                   .name,

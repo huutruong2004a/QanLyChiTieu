@@ -22,7 +22,7 @@ class NotificationCenter extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          if (notificationService.notifications.isNotEmpty)
+          if (notificationService.notificationsForCurrentUser().isNotEmpty)
             TextButton(
               onPressed: () {
                 notificationService.clearAll();
@@ -35,7 +35,7 @@ class NotificationCenter extends StatelessWidget {
             ),
         ],
       ),
-      body: notificationService.notifications.isEmpty
+      body: notificationService.notificationsForCurrentUser().isEmpty
           ? Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -55,10 +55,13 @@ class NotificationCenter extends StatelessWidget {
             )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
-              itemCount: notificationService.notifications.length,
+              itemCount: notificationService
+                  .notificationsForCurrentUser()
+                  .length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
-                final notification = notificationService.notifications[index];
+                final notification = notificationService
+                    .notificationsForCurrentUser()[index];
                 return _NotificationTile(
                   notification: notification,
                   onDismiss: () =>

@@ -5,8 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 
 import '../setting/settings_view.dart';
-import '../../../repositories/transaction_repository.dart';
-import '../../../services/report_service.dart'; // <-- thêm
+import '../../../services/report_service.dart';
 import '../../../services/app_notification_service.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/expense_report_card.dart';
@@ -25,14 +24,12 @@ class _OverviewTabState extends State<OverviewTab> {
 
   final formatter = NumberFormat.currency(locale: 'vi_VN', symbol: 'VNĐ');
 
-  late final TransactionRepository _transactionRepo;
   late final ReportService _reportService;
 
   @override
   void initState() {
     super.initState();
     final db = FirebaseFirestore.instance;
-    _transactionRepo = TransactionRepository(db);
     _reportService = ReportService(db);
   }
 
@@ -50,48 +47,38 @@ class _OverviewTabState extends State<OverviewTab> {
 
     return Scaffold(
       appBar: _appBar(context),
-      body: StreamBuilder<Map<String, num>>(
-        stream: _transactionRepo.watchSummary(user.uid),
-        builder: (context, snapshot) {
-          // Mặc định = 0 nếu chưa có dữ liệu
-          final data = snapshot.data ?? const <String, num>{};
-          final income = (data['income'] ?? 0).toDouble();
-          final expense = (data['expense'] ?? 0).toDouble();
-          final balance = income - expense;
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                // ----- SỐ DƯ + THU/CHI -----
-                BalanceCard(
-                  formatter: formatter,
-                  balance: balance,
-                  income: income,
-                  expense: expense,
-                  isVisible: _isBalanceVisible,
-                  onToggle: () =>
-                      setState(() => _isBalanceVisible = !_isBalanceVisible),
-                ),
-                const SizedBox(height: 24),
-
-                // ----- BÁO CÁO CHI TIÊU -----
-                ExpenseReportCard(
-                  formatter: formatter,
-                  selectedIndex: _selectedChipIndex,
-                  onChanged: (i) => setState(() => _selectedChipIndex = i),
-                  userId: user.uid,
-                  reportService: _reportService,
-                ),
-
-                const SizedBox(height: 24),
-
-                // ----- GIAO DỊCH GẦN ĐÂY -----
-                const RecentTransactionsSection(),
-              ],
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            // ----- SỐ DƯ + THU/CHI -----
+            BalanceCard(
+              formatter: formatter,
+              balance:
+                  0, // BalanceCard sẽ tự tính từ initialBalance + transactions
+              income: 0,
+              expense: 0,
+              isVisible: _isBalanceVisible,
+              onToggle: () =>
+                  setState(() => _isBalanceVisible = !_isBalanceVisible),
             ),
-          );
-        },
+            const SizedBox(height: 24),
+
+            // ----- BÁO CÁO CHI TIÊU -----
+            ExpenseReportCard(
+              formatter: formatter,
+              selectedIndex: _selectedChipIndex,
+              onChanged: (i) => setState(() => _selectedChipIndex = i),
+              userId: user.uid,
+              reportService: _reportService,
+            ),
+
+            const SizedBox(height: 24),
+
+            // ----- GIAO DỊCH GẦN ĐÂY -----
+            const RecentTransactionsSection(),
+          ],
+        ),
       ),
     );
   }
@@ -124,7 +111,7 @@ class _OverviewTabState extends State<OverviewTab> {
         // Chuông thông báo
         Consumer<AppNotificationService>(
           builder: (context, notificationService, _) {
-            final unreadCount = notificationService.unreadCount;
+            final unreadCount = notificationService.unreadCountForCurrentUser;
             return Stack(
               children: [
                 IconButton(
