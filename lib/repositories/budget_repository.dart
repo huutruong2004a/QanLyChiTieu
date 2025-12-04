@@ -8,7 +8,17 @@ class BudgetRepository {
 
   /// Thêm budget mới
   Future<void> add(BudgetModel budget) async {
-    await _db.collection('budgets').add(budget.toMap());
+    final docRef = _db.collection('budgets').doc();
+    final newBudget = BudgetModel(
+      id: docRef.id,
+      userId: budget.userId,
+      categoryId: budget.categoryId,
+      limitAmount: budget.limitAmount,
+      period: budget.period,
+      createdAt: budget.createdAt,
+      updatedAt: budget.updatedAt,
+    );
+    await docRef.set(newBudget.toMap());
   }
 
   /// Cập nhật budget

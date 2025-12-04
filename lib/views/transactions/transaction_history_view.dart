@@ -240,7 +240,7 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
     final color = isIncome ? Colors.green : Colors.red;
     final categoryName = isIncome
         ? 'Thu nhập'
-        : (nameById[tx.categoryId] ?? 'Chưa phân loại');
+        : (nameById[tx.categoryId] ?? '(Danh mục đã xóa)');
     // TODO: Lấy icon từ category model
     final icon = isIncome
         ? Icons.account_balance_wallet_outlined
