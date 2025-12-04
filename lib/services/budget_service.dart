@@ -4,7 +4,13 @@ class BudgetCheckResult {
   final num totalSpent, limitAmount, exceedAmount;
   final bool isOverLimit;
   final String categoryName;
-  BudgetCheckResult({required this.totalSpent, required this.limitAmount, required this.exceedAmount, required this.isOverLimit, required this.categoryName});
+  BudgetCheckResult({
+    required this.totalSpent,
+    required this.limitAmount,
+    required this.exceedAmount,
+    required this.isOverLimit,
+    required this.categoryName,
+  });
 }
 
 class BudgetService {
@@ -17,10 +23,32 @@ class BudgetService {
     required num newExpenseAmount,
     required DateTime date,
   }) async {
-    final cat = await db.collection('categories').doc(categoryId).get();
-    final m = cat.data()!;
-    final limit = (m['limitAmount'] ?? 0) as num;
-    final period = (m['period'] ?? 'monthly') as String;
+    // Lấy budget từ budgets collection
+    final budgetSnap = await db
+        .collection('budgets')
+        .where('userId', isEqualTo: userId)
+        .where('categoryId', isEqualTo: categoryId)
+        .limit(1)
+        .get();
+
+    if (budgetSnap.docs.isEmpty) {
+      // Nếu không có budget cho category này, return không check
+      return BudgetCheckResult(
+        totalSpent: 0,
+        limitAmount: 0,
+        exceedAmount: 0,
+        isOverLimit: false,
+        categoryName: '',
+      );
+    }
+
+    final budgetData = budgetSnap.docs.first.data();
+    final limit = (budgetData['limitAmount'] ?? 0) as num;
+    final period = (budgetData['period'] ?? 'monthly') as String;
+
+    // Lấy tên category
+    final catSnap = await db.collection('categories').doc(categoryId).get();
+    final categoryName = (catSnap.data()?['name'] ?? '') as String;
 
     // tính khoảng kỳ
     DateTime start, end;
@@ -41,16 +69,19 @@ class BudgetService {
     }
 
     // tổng chi trong kỳ của category
-    final snap = await db.collection('transactions')
-      .where('userId', isEqualTo: userId)
-      .where('type', isEqualTo: 'expense')
-      .where('categoryId', isEqualTo: categoryId)
-      .where('date', isGreaterThanOrEqualTo: start)
-      .where('date', isLessThan: end)
-      .get();
+    final snap = await db
+        .collection('transactions')
+        .where('userId', isEqualTo: userId)
+        .where('type', isEqualTo: 'expense')
+        .where('categoryId', isEqualTo: categoryId)
+        .where('date', isGreaterThanOrEqualTo: start)
+        .where('date', isLessThan: end)
+        .get();
 
     num sum = 0;
-    for (final d in snap.docs) { sum += (d.data()['amount'] ?? 0) as num; }
+    for (final d in snap.docs) {
+      sum += (d.data()['amount'] ?? 0) as num;
+    }
     final total = sum; // đã bao gồm khoản vừa thêm nếu add xong rồi check
 
     final exceed = (total > limit) ? (total - limit) : 0;
@@ -59,7 +90,7 @@ class BudgetService {
       limitAmount: limit,
       exceedAmount: exceed,
       isOverLimit: total > limit,
-      categoryName: (m['name'] ?? '') as String,
+      categoryName: categoryName,
     );
   }
 }

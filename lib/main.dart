@@ -5,7 +5,9 @@ import 'firebase_options.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
 import 'services/app_notification_service.dart';
+import 'models/user_model.dart';
 import 'views/auth/login_view.dart';
+import 'views/auth/initial_balance_view.dart';
 import 'views/home/home_view.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -38,7 +40,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Nếu đã đăng nhập -> Home, chưa -> Login
+/// Nếu đã đăng nhập + có initialBalance -> Home, chưa -> InitialBalanceView
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
   @override
@@ -51,7 +53,33 @@ class AuthGate extends StatelessWidget {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        return auth.currentUser == null ? const LoginView() : const HomeView();
+        if (auth.currentUser == null) {
+          return const LoginView();
+        }
+
+        // User đã login, check initialBalance
+        return StreamBuilder<UserModel?>(
+          stream: auth.watchCurrentUser(),
+          builder: (context, userSnap) {
+            if (userSnap.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final user = userSnap.data;
+            if (user == null) {
+              return const LoginView();
+            }
+
+            // Nếu chưa có initialBalance, chuyển đến màn hình nhập
+            if (user.initialBalance == null) {
+              return const InitialBalanceView();
+            }
+
+            // Có initialBalance, vào home
+            return const HomeView();
+          },
+        );
       },
     );
   }

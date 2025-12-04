@@ -43,6 +43,24 @@ class TransactionController {
 
   String? get uid => _auth.currentUser?.uid;
 
+  /// Lấy initialBalance từ user profile
+  Future<num> _getInitialBalance(String userId) async {
+    try {
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .get();
+      if (userDoc.exists) {
+        final initialBalance = userDoc.data()?['initialBalance'];
+        return initialBalance is num ? initialBalance : 0;
+      }
+      return 0;
+    } catch (e) {
+      print('Error getting initialBalance: $e');
+      return 0;
+    }
+  }
+
   // ===== CRUD =====
   Future<void> addIncome({
     required num amount,
@@ -61,9 +79,11 @@ class TransactionController {
     );
     await _txRepo.add(t);
 
-    // Lấy số dư hiện tại
+    // Lấy số dư hiện tại (initialBalance + income - expense)
     final summary = await _txRepo.watchSummary(u).first;
+    final initialBalance = await _getInitialBalance(u);
     final currentBalance =
+        initialBalance +
         ((summary['income'] ?? 0) - (summary['expense'] ?? 0)).toDouble();
 
     // Thêm notification cho thu nhập
@@ -103,9 +123,11 @@ class TransactionController {
       date: date,
     );
 
-    // Lấy số dư hiện tại
+    // Lấy số dư hiện tại (initialBalance + income - expense)
     final summary = await _txRepo.watchSummary(u).first;
+    final initialBalance = await _getInitialBalance(u);
     final currentBalance =
+        initialBalance +
         ((summary['income'] ?? 0) - (summary['expense'] ?? 0)).toDouble();
 
     // Thêm notification cho chi tiêu
@@ -119,7 +141,7 @@ class TransactionController {
       currentBalance: currentBalance,
     );
     print(
-      'DEBUG: Total notifications: ${appNotificationService.notifications.length}',
+      'DEBUG: Total notifications for user: ${appNotificationService.notificationsForCurrentUser().length}',
     );
 
     // Gửi notification push

@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class AppNotification {
   final String id;
+  final String userId; // Thêm userId để phân biệt người dùng
   final String title;
   final String message;
   final NotificationType type;
@@ -13,6 +15,7 @@ class AppNotification {
 
   AppNotification({
     required this.id,
+    required this.userId,
     required this.title,
     required this.message,
     required this.type,
@@ -23,6 +26,7 @@ class AppNotification {
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'userId': userId,
     'title': title,
     'message': message,
     'type': type.toString(),
@@ -34,6 +38,7 @@ class AppNotification {
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     return AppNotification(
       id: json['id'] as String,
+      userId: json['userId'] as String? ?? '',
       title: json['title'] as String,
       message: json['message'] as String,
       type: NotificationType.values.firstWhere(
@@ -97,6 +102,17 @@ class AppNotificationService extends ChangeNotifier {
 
   int get unreadCount => _notifications.where((n) => !n.isRead).length;
 
+  /// Lấy notification của user hiện tại
+  List<AppNotification> notificationsForCurrentUser() {
+    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    return _notifications.where((n) => n.userId == userId).toList();
+  }
+
+  /// Lấy unread count của user hiện tại
+  int get unreadCountForCurrentUser {
+    return notificationsForCurrentUser().where((n) => !n.isRead).length;
+  }
+
   List<AppNotification> get budgetNotifications => _notifications
       .where(
         (n) =>
@@ -126,8 +142,10 @@ class AppNotificationService extends ChangeNotifier {
     required num limitAmount,
     required num exceedAmount,
   }) {
+    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     final notification = AppNotification(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
+      userId: userId,
       title: '⚠️ Vượt hạn mức - $categoryName',
       message:
           'Bạn đã chi ${totalSpent.toStringAsFixed(0)} đ / ${limitAmount.toStringAsFixed(0)} đ (Vượt ${exceedAmount.toStringAsFixed(0)} đ)',
@@ -152,8 +170,10 @@ class AppNotificationService extends ChangeNotifier {
     required num limitAmount,
     required double percentageUsed,
   }) {
+    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     final notification = AppNotification(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
+      userId: userId,
       title: '📊 Chi tiêu gần mức - $categoryName',
       message:
           'Bạn đã dùng ${percentageUsed.toStringAsFixed(0)}% hạn mức (${totalSpent.toStringAsFixed(0)} / ${limitAmount.toStringAsFixed(0)} đ)',
@@ -178,11 +198,13 @@ class AppNotificationService extends ChangeNotifier {
     required num amount,
     required num currentBalance,
   }) {
+    final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     final icon = type == 'chi' ? '💸' : '💰';
     final actionText = type == 'chi' ? 'Chi tiêu' : 'Thu nhập';
 
     final notification = AppNotification(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
+      userId: userId,
       title: '$icon $actionText: $categoryName',
       message:
           '${amount.toStringAsFixed(0)} đ | Số dư: ${currentBalance.toStringAsFixed(0)} đ',

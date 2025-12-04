@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:percent_indicator/circular_percent_indicator.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-// ===== KIỂM TRA VÀ SỬA LẠI ĐƯỜNG DẪN IMPORT =====
 import '../../controllers/category_controller.dart';
+import '../../controllers/budget_controller.dart';
 import '../../controllers/transaction_controller.dart';
-import '../../models/category_model.dart';
-import '../categories/category_create_view.dart'; // Màn hình thêm ngân sách mới
-// ===============================================
+import '../../models/budget_model.dart';
+import '../categories/category_create_view.dart';
 
 class BudgetView extends StatefulWidget {
   final VoidCallback? onBack;
@@ -19,38 +18,64 @@ class BudgetView extends StatefulWidget {
 
 class _BudgetViewState extends State<BudgetView> {
   late final CategoryController _categoryController = CategoryController();
+  late final BudgetController _budgetController = BudgetController();
   late final TransactionController _transactionController =
       TransactionController();
+
   final currencyFormatter = NumberFormat.currency(
     locale: 'vi_VN',
     symbol: 'VNĐ',
   );
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    if (userId == null) {
+      return Scaffold(
+        appBar: _buildAppBar(),
+        body: const Center(child: Text('Chưa đăng nhập')),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF7F9FC),
       appBar: _buildAppBar(),
-      body: StreamBuilder<List<CategoryModel>>(
-        stream: _categoryController.watchMyCategories(),
-        builder: (context, categorySnapshot) {
-          if (categorySnapshot.connectionState == ConnectionState.waiting) {
+      body: StreamBuilder<List<BudgetModel>>(
+        stream: _budgetController.watchMyBudgets(),
+        builder: (context, budgetSnapshot) {
+          if (budgetSnapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          final budgets = categorySnapshot.data ?? [];
+          final budgets = budgetSnapshot.data ?? [];
+
+          if (budgets.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 64,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Chưa có định mức nào',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: _showAddBudgetDialog,
+                    child: const Text('Thêm Định mức'),
+                  ),
+                ],
+              ),
+            );
+          }
+
           final totalLimit = budgets.fold<num>(
             0,
-            (sum, item) => sum + item.limitAmount,
+            (total, item) => total + item.limitAmount,
           );
 
           return StreamBuilder<Map<String, num>>(
@@ -59,7 +84,7 @@ class _BudgetViewState extends State<BudgetView> {
               final totalSpentPerCategory = spentSnapshot.data ?? {};
               final totalSpent = totalSpentPerCategory.values.fold<num>(
                 0,
-                (sum, amount) => sum + amount,
+                (total, amount) => total + amount,
               );
               final overallPercent = totalLimit > 0
                   ? (totalSpent / totalLimit)
@@ -85,15 +110,7 @@ class _BudgetViewState extends State<BudgetView> {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'fab_budget',
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  CategoryCreateView(controller: _categoryController),
-            ),
-          );
-        },
+        onPressed: _showAddBudgetDialog,
         backgroundColor: const Color(0xFF27AE60),
         shape: const CircleBorder(),
         child: const Icon(Icons.add, color: Colors.white),
@@ -103,30 +120,35 @@ class _BudgetViewState extends State<BudgetView> {
 
   AppBar _buildAppBar() {
     return AppBar(
-      title: const Text(
-        'Ngân sách',
-        style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
-      ),
+      title: const Text('Quản lý Định mức'),
       backgroundColor: Colors.transparent,
       elevation: 0,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back, color: Colors.black87),
         onPressed: () {
-          if (widget.onBack != null) {
-            widget.onBack!();
-          } else {
-            Navigator.of(context).pop();
-          }
+          widget.onBack?.call();
         },
       ),
       actions: [
-        TextButton(
-          onPressed: () {},
-          child: Text(
-            'Tháng 8, 2024',
-            style: TextStyle(color: Colors.grey[700]),
-          ),
+        IconButton(
+          icon: const Icon(Icons.add_circle_outline, color: Colors.black87),
+          tooltip: 'Thêm danh mục',
+          onPressed: () async {
+            final created = await Navigator.push<bool>(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    CategoryCreateView(controller: _categoryController),
+              ),
+            );
+            if (created == true && mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('Đã tạo danh mục')));
+            }
+          },
         ),
+        const SizedBox(width: 8),
       ],
     );
   }
@@ -137,320 +159,476 @@ class _BudgetViewState extends State<BudgetView> {
     num remaining,
     double percent,
   ) {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Tổng chi tiêu tháng',
-                  style: TextStyle(fontSize: 16, color: Colors.grey),
-                ),
-                IconButton(
-                  onPressed: () {},
-                  icon: const Icon(Icons.more_horiz, color: Colors.grey),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            CircularPercentIndicator(
-              radius: 60.0,
-              lineWidth: 12.0,
-              percent: percent.clamp(0.0, 1.0),
-              center: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "${(percent * 100).toStringAsFixed(1)}%",
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 24,
+    final color = percent >= 1.0
+        ? Colors.red
+        : percent >= 0.8
+        ? Colors.orange
+        : Colors.teal;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: 0.15),
+            blurRadius: 10,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Tổng Định mức',
+            style: TextStyle(color: Colors.grey, fontSize: 14),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Đã chi tiêu',
+                      style: TextStyle(color: Colors.grey.shade600),
                     ),
-                  ),
-                  const Text("Đã chi", style: TextStyle(color: Colors.grey)),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      currencyFormatter.format(totalSpent),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              progressColor: Colors.green,
-              backgroundColor: Colors.grey.shade200,
-              circularStrokeCap: CircularStrokeCap.round,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              currencyFormatter.format(totalSpent),
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              'trên tổng ${currencyFormatter.format(totalLimit)}',
-              style: const TextStyle(color: Colors.grey),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Còn lại: ${currencyFormatter.format(remaining)}',
-              style: TextStyle(
-                color: Colors.green.shade700,
-                fontWeight: FontWeight.bold,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Định mức',
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      currencyFormatter.format(totalLimit),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: LinearProgressIndicator(
+              value: percent.clamp(0.0, 1.0),
+              minHeight: 8,
+              backgroundColor: Colors.grey.shade300,
+              valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Còn lại: ${currencyFormatter.format(remaining.clamp(0, totalLimit))}',
+            style: TextStyle(
+              color: remaining < 0 ? Colors.red : Colors.teal,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildBudgetList(
-    List<CategoryModel> budgets,
+    List<BudgetModel> budgets,
     Map<String, num> totalSpentPerCategory,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Danh sách ngân sách',
+          'Chi tiết Định mức',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 10),
-        ...budgets.map((budget) {
-          final spent = totalSpentPerCategory[budget.id] ?? 0;
-          return _buildBudgetListItem(budget, spent);
-        }).toList(),
+        const SizedBox(height: 12),
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: budgets.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemBuilder: (_, index) {
+            final budget = budgets[index];
+            final spent = totalSpentPerCategory[budget.categoryId] ?? 0;
+            return _buildBudgetItem(budget, spent);
+          },
+        ),
       ],
     );
   }
 
-  Widget _buildBudgetListItem(CategoryModel budget, num spent) {
-    final limit = budget.limitAmount;
-    final percent = limit > 0 ? (spent / limit) : 0.0;
-    final remaining = limit - spent;
-    final isOverLimit = percent > 1.0;
+  Widget _buildBudgetItem(BudgetModel budget, num spent) {
+    final percent = budget.limitAmount > 0
+        ? (spent / budget.limitAmount).clamp(0.0, 1.0)
+        : 0.0;
+    final isOverLimit = spent > budget.limitAmount;
+    final color = isOverLimit ? Colors.red : Colors.teal;
 
-    Color progressColor;
-    if (isOverLimit) {
-      progressColor = Colors.red;
-    } else if (percent > 0.8) {
-      progressColor = Colors.orange;
-    } else if (percent > 0.5) {
-      progressColor = Colors.blue;
-    } else {
-      progressColor = Colors.purple;
-    }
+    return FutureBuilder<String>(
+      future: _getCategoryName(budget.categoryId),
+      builder: (context, nameSnap) {
+        final categoryName = nameSnap.data ?? 'Đang tải...';
 
-    return GestureDetector(
-      onLongPress: () => _showBudgetOptionsMenu(context, budget),
-      child: Card(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withValues(alpha: 0.1),
+                blurRadius: 5,
+                spreadRadius: 0.5,
+              ),
+            ],
+          ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // ignore: deprecated_member_use
-                  CircleAvatar(
-                    backgroundColor: progressColor.withOpacity(0.1),
-                    child: Icon(Icons.restaurant, color: progressColor),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    budget.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          categoryName,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          budget.period,
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Spacer(),
                   PopupMenuButton<String>(
                     onSelected: (value) {
                       if (value == 'edit') {
-                        _editBudget(budget);
+                        _editBudget(budget, categoryName);
                       } else if (value == 'delete') {
-                        _deleteBudget(budget);
+                        _deleteBudget(budget, categoryName);
                       }
                     },
                     itemBuilder: (BuildContext context) => [
-                      const PopupMenuItem<String>(
+                      const PopupMenuItem(
                         value: 'edit',
-                        child: Row(
-                          children: [
-                            Icon(Icons.edit, size: 18, color: Colors.blue),
-                            SizedBox(width: 8),
-                            Text('Sửa hạn mức'),
-                          ],
-                        ),
+                        child: Text('Chỉnh sửa'),
                       ),
-                      const PopupMenuItem<String>(
+                      const PopupMenuItem(
                         value: 'delete',
-                        child: Row(
-                          children: [
-                            Icon(Icons.delete, size: 18, color: Colors.red),
-                            SizedBox(width: 8),
-                            Text('Xoá danh mục'),
-                          ],
-                        ),
+                        child: Text('Xóa', style: TextStyle(color: Colors.red)),
                       ),
                     ],
-                    child: Icon(
-                      Icons.more_vert,
-                      color: Colors.grey[600],
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${(percent * 100).toStringAsFixed(0)}%',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: isOverLimit ? Colors.red : Colors.black87,
-                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              LinearProgressIndicator(
-                value: percent.clamp(0.0, 1.0),
-                backgroundColor: Colors.grey.shade200,
-                color: progressColor,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(5),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Đã chi ${NumberFormat.decimalPattern('vi_VN').format(spent)} / ${NumberFormat.decimalPattern('vi_VN').format(limit)}',
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    currencyFormatter.format(spent),
+                    style: TextStyle(fontWeight: FontWeight.bold, color: color),
                   ),
                   Text(
-                    isOverLimit
-                        ? 'Vượt ${NumberFormat.decimalPattern('vi_VN').format(remaining.abs())}'
-                        : 'Còn ${NumberFormat.decimalPattern('vi_VN').format(remaining)}',
-                    style: TextStyle(
-                      color: isOverLimit ? Colors.red : Colors.grey,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    '/ ${currencyFormatter.format(budget.limitAmount)}',
+                    style: TextStyle(color: Colors.grey.shade600),
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: LinearProgressIndicator(
+                  value: percent,
+                  minHeight: 6,
+                  backgroundColor: Colors.grey.shade300,
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                ),
+              ),
             ],
           ),
-        ),
+        );
+      },
+    );
+  }
+
+  Future<String> _getCategoryName(String categoryId) async {
+    final cat = await _categoryController.getCategoryById(categoryId);
+    return cat?.name ?? 'Không xác định';
+  }
+
+  void _showAddBudgetDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => _BudgetDialog(
+        categoryController: _categoryController,
+        budgetController: _budgetController,
+        onAdded: () {
+          Navigator.pop(context);
+          setState(() {});
+        },
       ),
     );
   }
 
-  void _editBudget(CategoryModel budget) {
-    final limitController = TextEditingController(
-      text: budget.limitAmount.toString(),
-    );
-
+  void _editBudget(BudgetModel budget, String categoryName) {
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Sửa hạn mức'),
-        content: Column(
+      builder: (context) => _BudgetDialog(
+        categoryController: _categoryController,
+        budgetController: _budgetController,
+        budget: budget,
+        categoryName: categoryName,
+        onAdded: () {
+          Navigator.pop(context);
+          setState(() {});
+        },
+      ),
+    );
+  }
+
+  void _deleteBudget(BudgetModel budget, String categoryName) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Xóa Định mức'),
+        content: Text('Xóa định mức của "$categoryName"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Hủy'),
+          ),
+          TextButton(
+            onPressed: () {
+              _budgetController.deleteBudget(budget.id);
+              Navigator.pop(context);
+              setState(() {});
+            },
+            child: const Text('Xóa', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BudgetDialog extends StatefulWidget {
+  final CategoryController categoryController;
+  final BudgetController budgetController;
+  final BudgetModel? budget;
+  final String? categoryName;
+  final VoidCallback onAdded;
+
+  const _BudgetDialog({
+    required this.categoryController,
+    required this.budgetController,
+    this.budget,
+    this.categoryName,
+    required this.onAdded,
+  });
+
+  @override
+  State<_BudgetDialog> createState() => _BudgetDialogState();
+}
+
+class _BudgetDialogState extends State<_BudgetDialog> {
+  final _limitController = TextEditingController();
+  late String _selectedPeriod;
+  String? _selectedCategoryId;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.budget != null) {
+      _limitController.text = widget.budget!.limitAmount.toString();
+      _selectedPeriod = widget.budget!.period;
+      _selectedCategoryId = widget.budget!.categoryId;
+    } else {
+      _selectedPeriod = 'monthly';
+    }
+  }
+
+  @override
+  void dispose() {
+    _limitController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEdit = widget.budget != null;
+
+    return AlertDialog(
+      title: Text(isEdit ? 'Chỉnh sửa Định mức' : 'Thêm Định mức'),
+      content: SingleChildScrollView(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Danh mục: ${budget.name}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            if (isEdit)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                  'Danh mục: ${widget.categoryName}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: StreamBuilder<List>(
+                  stream: widget.categoryController.watchMyCategories(),
+                  builder: (context, snapshot) {
+                    final categories = snapshot.data ?? [];
+                    return DropdownButtonFormField<String>(
+                      initialValue: _selectedCategoryId,
+                      hint: const Text('Chọn Danh mục'),
+                      items: categories
+                          .map(
+                            (cat) => DropdownMenuItem<String>(
+                              value: cat.id,
+                              child: Text(cat.name),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() => _selectedCategoryId = value);
+                      },
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            TextField(
+              controller: _limitController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                hintText: 'Định mức (VNĐ)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
-            TextField(
-              controller: limitController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Hạn mức mới (VNĐ)',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.attach_money),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedPeriod,
+              items: const [
+                DropdownMenuItem(value: 'weekly', child: Text('Hàng tuần')),
+                DropdownMenuItem(value: 'monthly', child: Text('Hàng tháng')),
+                DropdownMenuItem(value: 'quarterly', child: Text('Hàng quý')),
+                DropdownMenuItem(value: 'yearly', child: Text('Hàng năm')),
+              ],
+              onChanged: (value) {
+                setState(() => _selectedPeriod = value ?? 'monthly');
+              },
+              decoration: InputDecoration(
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Huỷ'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final newLimit = num.tryParse(limitController.text);
-              if (newLimit != null && newLimit > 0) {
-                Navigator.pop(dialogContext);
-                await _categoryController.updateCategory(
-                  id: budget.id,
-                  limitAmount: newLimit,
-                );
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Cập nhật hạn mức thành công'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                }
-              } else {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Vui lòng nhập số tiền hợp lệ'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                }
-              }
-              limitController.dispose();
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
-            child: const Text('Lưu', style: TextStyle(color: Colors.white)),
-          ),
-        ],
       ),
-    );
-  }
-
-  void _deleteBudget(CategoryModel budget) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Xoá danh mục'),
-        content: Text(
-          'Bạn chắc chắn muốn xoá danh mục "${budget.name}"?\n\nCác giao dịch của danh mục này sẽ không bị xoá, chỉ mất hạn mức chi tiêu.',
+      actions: [
+        TextButton(
+          onPressed: _loading ? null : () => Navigator.pop(context),
+          child: const Text('Hủy'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Huỷ'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-              await _categoryController.deleteCategory(budget.id);
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Đã xoá danh mục'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Xoá', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+        TextButton(
+          onPressed: _loading ? null : _submit,
+          child: Text(isEdit ? 'Cập nhật' : 'Thêm'),
+        ),
+      ],
     );
   }
 
-  void _showBudgetOptionsMenu(BuildContext context, CategoryModel budget) {
-    // This is now handled by PopupMenuButton, but keeping for long-press support
+  Future<void> _submit() async {
+    if (widget.budget == null && _selectedCategoryId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Vui lòng chọn Danh mục')));
+      return;
+    }
+
+    if (_limitController.text.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Vui lòng nhập Định mức')));
+      return;
+    }
+
+    setState(() => _loading = true);
+
+    try {
+      final userId = FirebaseAuth.instance.currentUser?.uid;
+      if (userId == null) throw 'Chưa đăng nhập';
+
+      final limitAmount = num.parse(_limitController.text);
+
+      if (widget.budget != null) {
+        // Update
+        await widget.budgetController.updateBudget(
+          id: widget.budget!.id,
+          limitAmount: limitAmount,
+          period: _selectedPeriod,
+        );
+      } else {
+        // Create
+        await widget.budgetController.addBudget(
+          categoryId: _selectedCategoryId!,
+          limitAmount: limitAmount,
+          period: _selectedPeriod,
+        );
+      }
+
+      widget.onAdded();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Lỗi: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 }

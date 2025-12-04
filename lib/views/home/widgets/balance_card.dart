@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../models/user_model.dart';
+import '../../../services/auth_service.dart';
 import 'income_expense_item.dart'; // nếu bạn đang dùng widget này
 
 class BalanceCard extends StatelessWidget {
@@ -12,7 +14,11 @@ class BalanceCard extends StatelessWidget {
   const BalanceCard({
     super.key,
     required this.isVisible,
-    required this.onToggle, required NumberFormat formatter, required double balance, required double income, required double expense,
+    required this.onToggle,
+    required NumberFormat formatter,
+    required double balance,
+    required double income,
+    required double expense,
   });
 
   @override
@@ -31,46 +37,53 @@ class BalanceCard extends StatelessWidget {
       );
     }
 
-    final txStream = FirebaseFirestore.instance
-        .collection('transactions')
-        .where('userId', isEqualTo: user.uid)
-        .snapshots();
+    // StreamBuilder để lấy initialBalance từ user profile
+    return StreamBuilder<UserModel?>(
+      stream: AuthService().watchCurrentUser(),
+      builder: (context, userSnap) {
+        final initialBalance = (userSnap.data?.initialBalance ?? 0).toDouble();
 
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: txStream,
-      builder: (context, snapshot) {
-        double income = 0;
-        double expense = 0;
+        final txStream = FirebaseFirestore.instance
+            .collection('transactions')
+            .where('userId', isEqualTo: user.uid)
+            .snapshots();
 
-        if (snapshot.hasData) {
-          for (final doc in snapshot.data!.docs) {
-            final data = doc.data();
-            final type = (data['type'] ?? 'expense') as String;
-            final amountRaw = data['amount'];
-            final amount = (amountRaw is int)
-                ? amountRaw.toDouble()
-                : (amountRaw is double)
+        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: txStream,
+          builder: (context, snapshot) {
+            double income = 0;
+            double expense = 0;
+
+            if (snapshot.hasData) {
+              for (final doc in snapshot.data!.docs) {
+                final data = doc.data();
+                final type = (data['type'] ?? 'expense') as String;
+                final amountRaw = data['amount'];
+                final amount = (amountRaw is int)
+                    ? amountRaw.toDouble()
+                    : (amountRaw is double)
                     ? amountRaw
                     : 0;
 
-            if (type == 'income') {
-              income += amount;
-            } else if (type == 'expense') {
-              expense += amount;
+                if (type == 'income') {
+                  income += amount;
+                } else if (type == 'expense') {
+                  expense += amount;
+                }
+              }
             }
-          }
-        }
 
-        // Tạm thời: Số dư = Tổng thu - Tổng chi
-        // Sau này nếu có "số dư ban đầu" thì = initialBalance + income - expense
-        final balance = income - expense;
+            // Số dư = initialBalance + income - expense
+            final balance = initialBalance + income - expense;
 
-        return _buildCard(
-          context,
-          formatter: formatter,
-          balance: balance,
-          income: income,
-          expense: expense,
+            return _buildCard(
+              context,
+              formatter: formatter,
+              balance: balance,
+              income: income,
+              expense: expense,
+            );
+          },
         );
       },
     );

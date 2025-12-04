@@ -5,6 +5,7 @@ class UserModel {
   final String email;
   final String displayName;
   final String? photoUrl;
+  final num? initialBalance; // Số dư ban đầu
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -13,6 +14,7 @@ class UserModel {
     required this.email,
     required this.displayName,
     this.photoUrl,
+    this.initialBalance,
     this.createdAt,
     this.updatedAt,
   });
@@ -24,6 +26,7 @@ class UserModel {
       email: (m['email'] ?? '') as String,
       displayName: (m['displayName'] ?? '') as String,
       photoUrl: m['photoUrl'] as String?,
+      initialBalance: m['initialBalance'] as num?,
       createdAt: (m['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (m['updatedAt'] as Timestamp?)?.toDate(),
     );
@@ -33,6 +36,7 @@ class UserModel {
     'email': email,
     'displayName': displayName,
     'photoUrl': photoUrl,
+    if (initialBalance != null) 'initialBalance': initialBalance,
     if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
     if (updatedAt != null) 'updatedAt': Timestamp.fromDate(updatedAt!),
   };
@@ -41,6 +45,7 @@ class UserModel {
     String? email,
     String? displayName,
     String? photoUrl,
+    num? initialBalance,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -49,6 +54,7 @@ class UserModel {
       email: email ?? this.email,
       displayName: displayName ?? this.displayName,
       photoUrl: photoUrl ?? this.photoUrl,
+      initialBalance: initialBalance ?? this.initialBalance,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
