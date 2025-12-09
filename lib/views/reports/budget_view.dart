@@ -31,7 +31,7 @@ class _BudgetViewState extends State<BudgetView> {
     if (userId == null) {
       return Scaffold(
         appBar: _buildAppBar(),
-        body: const Center(child: Text("Chua dang nhap")),
+        body: const Center(child: Text("Chưa đăng nhập")),
       );
     }
 
@@ -58,13 +58,13 @@ class _BudgetViewState extends State<BudgetView> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    "Chua co dinh muc nao",
+                    "Chưa có định mức nào",
                     style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton(
                     onPressed: _showAddBudgetDialog,
-                    child: const Text("Them dinh muc"),
+                    child: const Text("Thêm định mức"),
                   ),
                 ],
               ),
@@ -124,7 +124,7 @@ class _BudgetViewState extends State<BudgetView> {
 
   AppBar _buildAppBar() {
     return AppBar(
-      title: const Text("Quan ly dinh muc"),
+      title: const Text("Quản ký định mức"),
       backgroundColor: Colors.transparent,
       elevation: 0,
       leading: IconButton(
@@ -134,7 +134,7 @@ class _BudgetViewState extends State<BudgetView> {
       actions: [
         IconButton(
           icon: const Icon(Icons.add_circle_outline, color: Colors.black87),
-          tooltip: "Them danh muc",
+          tooltip: "Thêm danh mục",
           onPressed: () async {
             final created = await Navigator.push<bool>(
               context,
@@ -146,7 +146,7 @@ class _BudgetViewState extends State<BudgetView> {
             if (created == true && mounted) {
               ScaffoldMessenger.of(
                 context,
-              ).showSnackBar(const SnackBar(content: Text("Da tao danh muc")));
+              ).showSnackBar(const SnackBar(content: Text("Đã tạo danh mục")));
             }
           },
         ),
@@ -163,7 +163,7 @@ class _BudgetViewState extends State<BudgetView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          "Chi tiet dinh muc",
+          "Chi tiết định mức",
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
@@ -212,7 +212,7 @@ class _BudgetViewState extends State<BudgetView> {
             categoryController: _categoryController,
             budgetController: _budgetController,
             budget: budget,
-            categoryName: nameSnap.data ?? "Dang tai...",
+            categoryName: nameSnap.data ?? "Đang tải...",
             onAdded: () {
               Navigator.pop(context);
               setState(() {});
@@ -228,12 +228,12 @@ class _BudgetViewState extends State<BudgetView> {
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text("Xoa dinh muc"),
-          content: Text("Xoa dinh muc cua \"$categoryName\"?"),
+          title: const Text("Xoá định mức"),
+          content: Text("Xoá định mức của \"$categoryName\"?"),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text("Huy"),
+              child: const Text("Huỷ"),
             ),
             TextButton(
               onPressed: () {
@@ -241,7 +241,7 @@ class _BudgetViewState extends State<BudgetView> {
                 Navigator.pop(context);
                 setState(() {});
               },
-              child: const Text("Xoa", style: TextStyle(color: Colors.red)),
+              child: const Text("Xoá", style: TextStyle(color: Colors.red)),
             ),
           ],
         ),
@@ -251,6 +251,6 @@ class _BudgetViewState extends State<BudgetView> {
 
   Future<String> _getCategoryName(String categoryId) async {
     final cat = await _categoryController.getCategoryById(categoryId);
-    return cat?.name ?? "Khong xac dinh";
+    return cat?.name ?? "Không xác định";
   }
 }

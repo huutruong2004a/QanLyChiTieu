@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../models/transaction_model.dart';
 import '../../models/category_model.dart';
+import '../../core/utils/category_icon_helper.dart';
 import '../../services/stats_service.dart'; // Để dùng enum Period
+import './transaction_detail_view.dart';
 
 class TransactionHistoryView extends StatefulWidget {
   const TransactionHistoryView({super.key});
@@ -87,14 +89,6 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
             ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          /* TODO: Mở màn hình thêm giao dịch */
-        },
-        backgroundColor: const Color(0xFF27AE60),
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }
@@ -237,22 +231,37 @@ class _TransactionHistoryViewState extends State<TransactionHistoryView> {
     Map<String, String> nameById,
   ) {
     final isIncome = tx.type == 'income';
-    final color = isIncome ? Colors.green : Colors.red;
     final categoryName = isIncome
         ? 'Thu nhập'
         : (nameById[tx.categoryId] ?? '(Danh mục đã xóa)');
-    // TODO: Lấy icon từ category model
+
+    // Lấy icon và màu dựa trên danh mục
     final icon = isIncome
         ? Icons.account_balance_wallet_outlined
-        : Icons.restaurant;
+        : CategoryIconHelper.getIconByName(categoryName);
+    final color = isIncome
+        ? Colors.green
+        : CategoryIconHelper.getColorByName(categoryName);
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: const Color(0xFFE8F5E9),
-          child: Icon(icon, color: Colors.green.shade700, size: 20),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => TransactionDetailView(transactionId: tx.id),
+            ),
+          );
+        },
+        leading: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: color.withAlpha(51),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: color, size: 20),
         ),
         title: Text(
           tx.note ?? categoryName,

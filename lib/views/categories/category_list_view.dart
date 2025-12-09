@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 // Đổi import theo dự án của bạn
 import '../../controllers/category_controller.dart';
 import '../../models/category_model.dart';
+import '../../core/utils/category_icon_helper.dart';
 import 'category_create_view.dart';
 
 class CategoryListView extends StatefulWidget {
@@ -67,8 +68,17 @@ class _CategoryListViewState extends State<CategoryListView> {
             itemCount: items.length,
             itemBuilder: (_, i) {
               final c = items[i];
+              final icon = CategoryIconHelper.getIconByName(c.name);
+              final color = CategoryIconHelper.getColorByName(c.name);
               return ListTile(
-                leading: CircleAvatar(child: Text(_leadingChar(c.name))),
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: color.withAlpha(51),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 20, color: color),
+                ),
                 title: Text(c.name),
                 onTap: () => _openEdit(context, c),
                 trailing: IconButton(
@@ -193,9 +203,6 @@ class _CategoryListViewState extends State<CategoryListView> {
       }
     }
   }
-
-  String _leadingChar(String s) =>
-      (s.trim().isEmpty ? '?' : s.trim()[0]).toUpperCase();
 }
 
 class _EmptyView extends StatelessWidget {

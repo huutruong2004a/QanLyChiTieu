@@ -12,7 +12,20 @@
           "package_name": "com.example.quan_ly_chi_tieu"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "937834726005-0seba6v8ngq422s2l2gmg5gnrp5oog6d.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.quan_ly_chi_tieu",
+            "certificate_hash": "b2095b0221312ca7ba0a064748d1b1d9ec57eb7a"
+          }
+        },
+        {
+          "client_id": "937834726005-5cjha1aoo0onjtngo561gsb8likft9u6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyD7s0ATF1ChxuYTfKBISCVSjKIWW2VgC2o"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "937834726005-5cjha1aoo0onjtngo561gsb8likft9u6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "937834726005-gr6m9pvb05hgm9p77lqfjaebgglvn40t.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.quanLyChiTieu"
+              }
+            }
+          ]
         }
       }
     }
