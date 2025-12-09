@@ -8,6 +8,8 @@ class TransactionTile extends StatelessWidget {
   final double amount;
   final String date;
   final bool isIncome;
+  final VoidCallback? onTap;
+  final String? transactionId;
 
   const TransactionTile({
     super.key,
@@ -17,17 +19,19 @@ class TransactionTile extends StatelessWidget {
     required this.amount,
     required this.date,
     this.isIncome = false,
+    this.onTap,
+    this.transactionId,
   });
 
   @override
   Widget build(BuildContext context) {
-    final formatter =
-        NumberFormat.currency(locale: 'vi_VN', symbol: 'VNĐ');
+    final formatter = NumberFormat.currency(locale: 'vi_VN', symbol: 'VNĐ');
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       child: ListTile(
+        onTap: onTap,
         leading: CircleAvatar(
           backgroundColor: Colors.grey.shade100,
           child: Icon(icon, color: Colors.black54),
@@ -44,7 +48,10 @@ class TransactionTile extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Text(date, style: const TextStyle(color: Colors.grey, fontSize: 12))
+            Text(
+              date,
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
+            ),
           ],
         ),
       ),

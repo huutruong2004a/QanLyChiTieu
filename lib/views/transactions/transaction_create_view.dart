@@ -5,6 +5,7 @@ import 'package:dotted_border/dotted_border.dart';
 
 import '../../controllers/transaction_controller.dart';
 import '../../models/category_model.dart';
+import '../../core/utils/category_icon_helper.dart';
 
 class TransactionCreateView extends StatefulWidget {
   const TransactionCreateView({super.key, required this.controller});
@@ -182,6 +183,7 @@ class _TransactionCreateViewState extends State<TransactionCreateView> {
         _buildSectionTitle('Mô tả'),
         TextFormField(
           controller: _note,
+          keyboardType: TextInputType.text,
           decoration: InputDecoration(
             hintText: 'Nhập mô tả (VD: Ăn trưa)',
             filled: true,
@@ -539,8 +541,17 @@ class _CategoryPicker extends StatelessWidget {
               itemCount: categories.length,
               itemBuilder: (context, index) {
                 final category = categories[index];
+                final icon = CategoryIconHelper.getIconByName(category.name);
+                final color = CategoryIconHelper.getColorByName(category.name);
                 return ListTile(
-                  leading: const Icon(Icons.category_outlined),
+                  leading: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: color.withAlpha(51),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 18, color: color),
+                  ),
                   title: Text(category.name),
                   onTap: () {
                     Navigator.pop(context, category);

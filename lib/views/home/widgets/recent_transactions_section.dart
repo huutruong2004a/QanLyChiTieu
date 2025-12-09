@@ -3,9 +3,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../transactions/transaction_history_view.dart';
+import '../../transactions/transaction_detail_view.dart';
 import 'transaction_tile.dart';
 import '../../../repositories/transaction_repository.dart';
 import '../../../models/transaction_model.dart';
+import '../../../core/utils/category_icon_helper.dart';
 
 import '../../../repositories/category_repository.dart';
 import '../../../models/category_model.dart';
@@ -79,6 +81,16 @@ class RecentTransactionsSection extends StatelessWidget {
                   amount: tx.amount.toDouble(),
                   date: _formatDate(tx.date),
                   isIncome: tx.type == 'income',
+                  transactionId: tx.id,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            TransactionDetailView(transactionId: tx.id),
+                      ),
+                    );
+                  },
                 );
               }
 
@@ -95,6 +107,16 @@ class RecentTransactionsSection extends StatelessWidget {
                     amount: tx.amount.toDouble(),
                     date: _formatDate(tx.date),
                     isIncome: tx.type == 'income',
+                    transactionId: tx.id,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              TransactionDetailView(transactionId: tx.id),
+                        ),
+                      );
+                    },
                   );
                 },
               );
@@ -140,9 +162,10 @@ class RecentTransactionsSection extends StatelessWidget {
 
   static IconData _iconFor(TransactionModel tx) {
     if (tx.type == 'income') {
-      return Icons.receipt_long; // giống style "Lương tháng 10"
+      return Icons.account_balance_wallet_outlined;
     }
-    // Sau này có thể map icon theo category
+    // Cần lấy tên danh mục để tìm icon, nhưng hàm này không có context
+    // Nên trả về mặc định - sẽ được override ở nơi gọi
     return Icons.shopping_bag_outlined;
   }
 

@@ -34,9 +34,9 @@ class _LoginViewState extends State<LoginView> {
     try {
       await _auth.signIn(email: _email.text.trim(), password: _pass.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đăng nhập thành công')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đăng nhập thành công')));
     } on String catch (e) {
       _showErr(e);
     } on FirebaseAuthException catch (e) {
@@ -65,7 +65,10 @@ class _LoginViewState extends State<LoginView> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 40.0,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -117,7 +120,11 @@ class _LoginViewState extends State<LoginView> {
         const SizedBox(height: 24.0),
         const Text(
           'Chào mừng trở lại!',
-          style: TextStyle(fontSize: 28.0, fontWeight: FontWeight.bold, color: Colors.black87),
+          style: TextStyle(
+            fontSize: 28.0,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
         ),
         const SizedBox(height: 8.0),
         Text(
@@ -133,23 +140,36 @@ class _LoginViewState extends State<LoginView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Email hoặc số điện thoại', style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w500)),
+        const Text(
+          'Email hoặc số điện thoại',
+          style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w500),
+        ),
         const SizedBox(height: 8.0),
         TextFormField(
           controller: _email,
-          keyboardType: TextInputType.emailAddress,
+          keyboardType: TextInputType.text,
           decoration: InputDecoration(
             hintText: 'Nhập email hoặc số điện thoại',
             prefixIcon: Icon(Icons.person_outline, color: Colors.grey[400]),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0), borderSide: BorderSide.none),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0), borderSide: BorderSide(color: Colors.grey.shade300)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.0),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.0),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
             filled: true,
             fillColor: Colors.white,
           ),
-          validator: (v) => (v == null || !v.contains('@')) ? 'Email không hợp lệ' : null,
+          validator: (v) =>
+              (v == null || !v.contains('@')) ? 'Email không hợp lệ' : null,
         ),
         const SizedBox(height: 16.0),
-        const Text('Mật khẩu', style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w500)),
+        const Text(
+          'Mật khẩu',
+          style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w500),
+        ),
         const SizedBox(height: 8.0),
         TextFormField(
           controller: _pass,
@@ -158,15 +178,28 @@ class _LoginViewState extends State<LoginView> {
             hintText: 'Nhập mật khẩu của bạn',
             prefixIcon: Icon(Icons.lock_outline, color: Colors.grey[400]),
             suffixIcon: IconButton(
-              icon: Icon(_isPasswordVisible ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Colors.grey[400]),
-              onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+              icon: Icon(
+                _isPasswordVisible
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: Colors.grey[400],
+              ),
+              onPressed: () =>
+                  setState(() => _isPasswordVisible = !_isPasswordVisible),
             ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0), borderSide: BorderSide.none),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0), borderSide: BorderSide(color: Colors.grey.shade300)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.0),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.0),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
             filled: true,
             fillColor: Colors.white,
           ),
-          validator: (v) => (v == null || v.length < 6) ? 'Tối thiểu 6 ký tự' : null,
+          validator: (v) =>
+              (v == null || v.length < 6) ? 'Tối thiểu 6 ký tự' : null,
         ),
         const SizedBox(height: 8.0),
         Align(
@@ -186,15 +219,24 @@ class _LoginViewState extends State<LoginView> {
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.green,
         padding: const EdgeInsets.symmetric(vertical: 16.0),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.0),
+        ),
         elevation: 2,
       ),
       child: _loading
           ? const SizedBox(
-        width: 24, height: 24,
-        child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white),
-      )
-          : const Text('Đăng nhập', style: TextStyle(fontSize: 18.0, color: Colors.white)),
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: Colors.white,
+              ),
+            )
+          : const Text(
+              'Đăng nhập',
+              style: TextStyle(fontSize: 18.0, color: Colors.white),
+            ),
     );
   }
 
@@ -218,41 +260,63 @@ class _LoginViewState extends State<LoginView> {
         _socialButton(
           label: 'Đăng nhập với Google',
           icon: Image.asset('assets/google_logo.png', height: 24, width: 24),
-          onPressed: _loading ? null : () => _showErr('Chức năng chưa được cài đặt.'),
+          onPressed: _loading ? null : _doGoogleLogin,
         ),
         const SizedBox(height: 12.0),
         _socialButton(
           label: 'Đăng nhập với Facebook',
           icon: const Icon(Icons.facebook, color: Color(0xFF1877F2), size: 24),
-          onPressed: _loading ? null : () => _showErr('Chức năng chưa được cài đặt.'),
+          onPressed: _loading
+              ? null
+              : () => _showErr('Chức năng chưa được cài đặt.'),
         ),
       ],
     );
   }
 
-  Widget _socialButton({required String label, required Widget icon, required VoidCallback? onPressed}) {
+  Future<void> _doGoogleLogin() async {
+    setState(() => _loading = true);
+    try {
+      await _auth.signInWithGoogle();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đăng nhập Google thành công')),
+      );
+    } on String catch (e) {
+      _showErr(e);
+    } catch (e) {
+      _showErr('Lỗi đăng nhập Google: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Widget _socialButton({
+    required String label,
+    required Widget icon,
+    required VoidCallback? onPressed,
+  }) {
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 20.0),
         side: BorderSide(color: Colors.grey.shade300),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.0),
+        ),
         backgroundColor: Colors.white,
       ),
       child: Stack(
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: icon,
-          ),
+          Align(alignment: Alignment.centerLeft, child: icon),
           Align(
             alignment: Alignment.center,
             child: Text(
               label,
               style: const TextStyle(
-                  color: Colors.black54,
-                  fontSize: 16, // Tăng nhẹ cỡ chữ
-                  fontWeight: FontWeight.w500
+                color: Colors.black54,
+                fontSize: 16, // Tăng nhẹ cỡ chữ
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -267,10 +331,22 @@ class _LoginViewState extends State<LoginView> {
       children: [
         Text('Chưa có tài khoản? ', style: TextStyle(color: Colors.grey[600])),
         TextButton(
-          onPressed: _loading ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterView())),
-          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-          child: const Text('Đăng ký ngay', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-        )
+          onPressed: _loading
+              ? null
+              : () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const RegisterView()),
+                ),
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: const Text(
+            'Đăng ký ngay',
+            style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+          ),
+        ),
       ],
     );
   }

@@ -57,7 +57,6 @@ class _RegisterViewState extends State<RegisterView> {
   }
   // --- KẾT THÚC PHẦN LOGIC GỐC ---
 
-
   @override
   Widget build(BuildContext context) {
     // --- GIAO DIỆN MỚI ĐƯỢC TÍCH HỢP VÀO ĐÂY ---
@@ -65,7 +64,10 @@ class _RegisterViewState extends State<RegisterView> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 40.0,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -108,7 +110,11 @@ class _RegisterViewState extends State<RegisterView> {
         const SizedBox(height: 24.0),
         const Text(
           'Tạo tài khoản mới',
-          style: TextStyle(fontSize: 28.0, fontWeight: FontWeight.bold, color: Colors.black87),
+          style: TextStyle(
+            fontSize: 28.0,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
         ),
         const SizedBox(height: 8.0),
         Text(
@@ -129,7 +135,10 @@ class _RegisterViewState extends State<RegisterView> {
           label: 'Họ và Tên',
           controller: _name,
           hint: 'Nhập họ và tên',
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Vui lòng nhập họ và tên' : null,
+          keyboardType: TextInputType.text,
+          validator: (v) => (v == null || v.trim().isEmpty)
+              ? 'Vui lòng nhập họ và tên'
+              : null,
         ),
         const SizedBox(height: 16.0),
         // Email Field
@@ -138,7 +147,8 @@ class _RegisterViewState extends State<RegisterView> {
           controller: _email,
           hint: 'Nhập email hoặc số điện thoại của bạn',
           keyboardType: TextInputType.emailAddress,
-          validator: (v) => (v == null || !v.contains('@')) ? 'Email không hợp lệ' : null,
+          validator: (v) =>
+              (v == null || !v.contains('@')) ? 'Email không hợp lệ' : null,
         ),
         const SizedBox(height: 16.0),
         // Password Field
@@ -148,8 +158,11 @@ class _RegisterViewState extends State<RegisterView> {
           hint: 'Nhập mật khẩu',
           isPassword: true,
           isPasswordVisible: _isPasswordVisible,
-          onVisibilityToggle: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
-          validator: (v) => (v == null || v.length < 6) ? 'Mật khẩu phải có ít nhất 6 ký tự' : null,
+          onVisibilityToggle: () =>
+              setState(() => _isPasswordVisible = !_isPasswordVisible),
+          validator: (v) => (v == null || v.length < 6)
+              ? 'Mật khẩu phải có ít nhất 6 ký tự'
+              : null,
         ),
         const SizedBox(height: 16.0),
         // Confirm Password Field
@@ -159,8 +172,12 @@ class _RegisterViewState extends State<RegisterView> {
           hint: 'Nhập lại mật khẩu của bạn',
           isPassword: true,
           isPasswordVisible: _isConfirmPasswordVisible,
-          onVisibilityToggle: () => setState(() => _isConfirmPasswordVisible = !_isConfirmPasswordVisible),
-          validator: (v) => (v == null || v.length < 6) ? 'Mật khẩu phải có ít nhất 6 ký tự' : null,
+          onVisibilityToggle: () => setState(
+            () => _isConfirmPasswordVisible = !_isConfirmPasswordVisible,
+          ),
+          validator: (v) => (v == null || v.length < 6)
+              ? 'Mật khẩu phải có ít nhất 6 ký tự'
+              : null,
         ),
       ],
     );
@@ -180,7 +197,13 @@ class _RegisterViewState extends State<RegisterView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.black54,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         const SizedBox(height: 8.0),
         TextFormField(
           controller: controller,
@@ -190,11 +213,18 @@ class _RegisterViewState extends State<RegisterView> {
             hintText: hint,
             suffixIcon: isPassword
                 ? IconButton(
-              icon: Icon(isPasswordVisible ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Colors.grey[400]),
-              onPressed: onVisibilityToggle,
-            )
+                    icon: Icon(
+                      isPasswordVisible
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      color: Colors.grey[400],
+                    ),
+                    onPressed: onVisibilityToggle,
+                  )
                 : null,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.0),
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.0),
               borderSide: BorderSide(color: Colors.grey.shade300),
@@ -214,16 +244,24 @@ class _RegisterViewState extends State<RegisterView> {
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFF2E7D32), // Darker Green
         padding: const EdgeInsets.symmetric(vertical: 16.0),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.0),
+        ),
         elevation: 2,
       ),
       child: _loading
           ? const SizedBox(
-        width: 24,
-        height: 24,
-        child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white),
-      )
-          : const Text('Đăng ký', style: TextStyle(fontSize: 18.0, color: Colors.white)),
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: Colors.white,
+              ),
+            )
+          : const Text(
+              'Đăng ký',
+              style: TextStyle(fontSize: 18.0, color: Colors.white),
+            ),
     );
   }
 
@@ -238,18 +276,26 @@ class _RegisterViewState extends State<RegisterView> {
             const TextSpan(text: 'Bằng việc đăng ký, bạn đồng ý với '),
             TextSpan(
               text: 'Điều khoản dịch vụ',
-              style: const TextStyle(color: Color(0xFF2E7D32), fontWeight: FontWeight.bold),
-              recognizer: TapGestureRecognizer()..onTap = () {
-                // TODO: Mở link Điều khoản dịch vụ
-              },
+              style: const TextStyle(
+                color: Color(0xFF2E7D32),
+                fontWeight: FontWeight.bold,
+              ),
+              recognizer: TapGestureRecognizer()
+                ..onTap = () {
+                  // TODO: Mở link Điều khoản dịch vụ
+                },
             ),
             const TextSpan(text: ' và '),
             TextSpan(
               text: 'Chính sách bảo mật',
-              style: const TextStyle(color: Color(0xFF2E7D32), fontWeight: FontWeight.bold),
-              recognizer: TapGestureRecognizer()..onTap = () {
-                // TODO: Mở link Chính sách bảo mật
-              },
+              style: const TextStyle(
+                color: Color(0xFF2E7D32),
+                fontWeight: FontWeight.bold,
+              ),
+              recognizer: TapGestureRecognizer()
+                ..onTap = () {
+                  // TODO: Mở link Chính sách bảo mật
+                },
             ),
             const TextSpan(text: ' của chúng tôi.'),
           ],
@@ -265,9 +311,19 @@ class _RegisterViewState extends State<RegisterView> {
         Text('Đã có tài khoản? ', style: TextStyle(color: Colors.grey[600])),
         TextButton(
           onPressed: _loading ? null : () => Navigator.pop(context),
-          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-          child: const Text('Đăng nhập ngay', style: TextStyle(color: Color(0xFF2E7D32), fontWeight: FontWeight.bold)),
-        )
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: const Text(
+            'Đăng nhập ngay',
+            style: TextStyle(
+              color: Color(0xFF2E7D32),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
       ],
     );
   }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../models/transaction_model.dart';
 import '../../models/category_model.dart';
+import '../../core/utils/category_icon_helper.dart';
 import '../../services/stats_service.dart';
 
 const List<Color> _colorPalette = [
@@ -28,6 +29,7 @@ class ReportView extends StatefulWidget {
 class _ReportViewState extends State<ReportView> {
   late final TransactionController _controller;
   int _selectedFilterIndex = 1;
+  DateTime? _selectedDate; // Ngày được chọn từ date picker
   final List<Period> _periods = [
     Period.week,
     Period.month,
@@ -39,6 +41,7 @@ class _ReportViewState extends State<ReportView> {
   void initState() {
     super.initState();
     _controller = TransactionController();
+    _selectedDate = DateTime.now(); // Mặc định là hôm nay
   }
 
   @override
@@ -58,8 +61,18 @@ class _ReportViewState extends State<ReportView> {
             stream: _controller.watchMyCategories(),
             builder: (context, catSnap) {
               final cats = catSnap.data ?? [];
-              final stats = _controller.stats.buildStats(
-                txs: txs,
+              // Lọc giao dịch theo khoảng thời gian được chọn
+              final range = _controller.stats.rangeOf(
+                _periods[_selectedFilterIndex],
+                pivot: _selectedDate,
+              );
+              final filteredTxs = txs.where((tx) {
+                return tx.date.isAfter(range.start) &&
+                    tx.date.isBefore(range.end);
+              }).toList();
+
+              final filteredStats = _controller.stats.buildStats(
+                txs: filteredTxs,
                 cats: cats,
                 period: _periods[_selectedFilterIndex],
               );
@@ -69,11 +82,11 @@ class _ReportViewState extends State<ReportView> {
                 children: [
                   _buildFilterBar(),
                   const SizedBox(height: 24),
-                  _buildTrendCard(stats),
+                  _buildTrendCard(filteredStats),
                   const SizedBox(height: 24),
-                  ExpensePieChartWidget(stats: stats, cats: cats),
+                  ExpensePieChartWidget(stats: filteredStats, cats: cats),
                   const SizedBox(height: 24),
-                  _buildCategoryList(stats),
+                  _buildCategoryList(filteredStats),
                 ],
               );
             },
@@ -103,7 +116,7 @@ class _ReportViewState extends State<ReportView> {
       ),
       actions: [
         IconButton(
-          onPressed: () {},
+          onPressed: _showDatePicker,
           icon: const Icon(
             Icons.calendar_today_outlined,
             color: Colors.black54,
@@ -116,18 +129,50 @@ class _ReportViewState extends State<ReportView> {
 
   Widget _buildFilterBar() {
     final filters = ['Tuần', 'Tháng', 'Năm', 'Tùy chỉnh'];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE8F5E9),
-        borderRadius: BorderRadius.circular(25),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(filters.length, (index) {
-          return _buildFilterChip(filters[index], index);
-        }),
-      ),
+    final now = DateTime.now();
+    final isCurrentPeriod =
+        _selectedDate != null &&
+        _selectedDate!.year == now.year &&
+        _selectedDate!.month == now.month &&
+        _selectedDate!.day == now.day;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE8F5E9),
+            borderRadius: BorderRadius.circular(25),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(filters.length, (index) {
+              return _buildFilterChip(filters[index], index);
+            }),
+          ),
+        ),
+        if (!isCurrentPeriod && _selectedDate != null) ...[
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline, size: 16, color: Colors.orange[700]),
+                const SizedBox(width: 8),
+                Text(
+                  'Xem thống kê từ ${DateFormat('dd/MM/yyyy', 'vi_VN').format(_selectedDate!)}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.orange[700],
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -162,20 +207,114 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
+  void _showDatePicker() {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Chọn ngày xem thống kê',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 320,
+                width: double.maxFinite,
+                child: CalendarDatePicker(
+                  initialDate: _selectedDate ?? DateTime.now(),
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime.now(),
+                  onDateChanged: (date) {
+                    setState(() => _selectedDate = date);
+                    Navigator.pop(context);
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Đóng'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTrendCard(TxStats stats) {
+    if (stats.series.isEmpty) {
+      return Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: const Padding(
+          padding: EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Xu hướng Dòng tiền',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 20),
+              SizedBox(
+                height: 200,
+                child: Center(child: Text('Chưa có dữ liệu')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Tạo danh sách BarChartGroupData
+    final barGroups = <BarChartGroupData>[];
     final maxAmount = stats.series.fold<double>(0.0, (max, p) {
       final currentMax = p.income > p.expense ? p.income : p.expense;
       return currentMax > max ? currentMax.toDouble() : max;
     });
 
-    final spots = List.generate(stats.series.length, (index) {
-      final dataPoint = stats.series[index];
-      if (dataPoint.income >= dataPoint.expense) {
-        return FlSpot(index.toDouble(), dataPoint.income.toDouble());
-      } else {
-        return FlSpot(index.toDouble(), -dataPoint.expense.toDouble());
-      }
-    });
+    for (int i = 0; i < stats.series.length; i++) {
+      final dataPoint = stats.series[i];
+      barGroups.add(
+        BarChartGroupData(
+          x: i,
+          barRods: [
+            BarChartRodData(
+              toY: dataPoint.income.toDouble(),
+              width: 8,
+              borderRadius: BorderRadius.zero,
+              gradient: LinearGradient(
+                colors: [Colors.green.shade400, Colors.green],
+              ),
+            ),
+            BarChartRodData(
+              toY: dataPoint.expense.toDouble(),
+              width: 8,
+              borderRadius: BorderRadius.zero,
+              gradient: LinearGradient(
+                colors: [Colors.red.shade400, Colors.red],
+              ),
+            ),
+          ],
+          barsSpace: 6,
+        ),
+      );
+    }
+
+    final labels = stats.series.map((p) {
+      final d = p.x;
+      return '${d.day}/${d.month}';
+    }).toList();
 
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -188,25 +327,39 @@ class _ReportViewState extends State<ReportView> {
               'Xu hướng Dòng tiền',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
+            const SizedBox(height: 8),
+            Text(
+              'Xanh: Thu nhập  |  Đỏ: Chi tiêu',
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            ),
             const SizedBox(height: 20),
-            SizedBox(
-              height: 200,
-              child: LineChart(
-                LineChartData(
-                  minY: -(maxAmount * 1.2),
-                  maxY: maxAmount * 1.2,
-                  lineTouchData: LineTouchData(
-                    touchTooltipData: LineTouchTooltipData(
-                      getTooltipColor: (_) => Colors.blueGrey,
-                      getTooltipItems: (touchedSpots) {
-                        return touchedSpots.map((spot) {
-                          final index = spot.x.toInt();
+            // SingleChildScrollView cho phép kéo qua kéo lại
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                height: 280,
+                width: _calculateChartWidth(stats.series.length),
+                child: BarChart(
+                  BarChartData(
+                    maxY: (maxAmount == 0 ? 1 : maxAmount) * 1.2,
+                    groupsSpace: 16,
+                    barTouchData: BarTouchData(
+                      enabled: true,
+                      touchTooltipData: BarTouchTooltipData(
+                        getTooltipColor: (_) => Colors.blueGrey,
+                        tooltipMargin: 8,
+                        getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                          final index = group.x;
                           if (index >= stats.series.length) return null;
-                          final isPositive = spot.y >= 0;
-                          final label = isPositive ? 'Tổng Thu' : 'Tổng Chi';
                           final date = stats.series[index].x;
-                          final amount = spot.y.abs();
-                          return LineTooltipItem(
+                          final income = stats.series[index].income;
+                          final expense = stats.series[index].expense;
+                          final label = rodIndex == 0 ? 'Thu' : 'Chi';
+                          final amount = rodIndex == 0 ? income : expense;
+                          final color = rodIndex == 0
+                              ? Colors.lightGreenAccent
+                              : Colors.redAccent;
+                          return BarTooltipItem(
                             '${DateFormat('dd/MM', 'vi_VN').format(date)}\n',
                             const TextStyle(
                               color: Colors.white,
@@ -217,90 +370,81 @@ class _ReportViewState extends State<ReportView> {
                                 text:
                                     '$label: ${_fmtMoney(amount, short: false)}',
                                 style: TextStyle(
-                                  color: isPositive
-                                      ? Colors.lightGreenAccent
-                                      : Colors.redAccent,
+                                  color: color,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
                           );
-                        }).toList();
+                        },
+                      ),
+                    ),
+                    titlesData: FlTitlesData(
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 50,
+                          getTitlesWidget: (value, meta) {
+                            final idx = value.toInt();
+                            if (idx < 0 || idx >= labels.length) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Transform.rotate(
+                                angle: -0.5,
+                                child: Text(
+                                  labels[idx],
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 60,
+                          interval: (maxAmount == 0 ? 1 : maxAmount) / 4,
+                          getTitlesWidget: (value, meta) {
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: Text(
+                                _fmtMoney(value.toInt(), short: true),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                    ),
+                    gridData: FlGridData(
+                      show: true,
+                      horizontalInterval: (maxAmount == 0 ? 1 : maxAmount) / 4,
+                      drawVerticalLine: false,
+                      getDrawingHorizontalLine: (value) {
+                        return FlLine(
+                          color: Colors.grey.withAlpha(51),
+                          strokeWidth: 0.8,
+                        );
                       },
                     ),
+                    borderData: FlBorderData(show: false),
+                    barGroups: barGroups,
                   ),
-                  extraLinesData: ExtraLinesData(
-                    horizontalLines: [
-                      HorizontalLine(
-                        y: 0,
-                        color: Colors.grey.withAlpha(128),
-                        strokeWidth: 1,
-                        dashArray: [5, 5],
-                      ),
-                    ],
-                  ),
-                  gridData: const FlGridData(show: false),
-                  titlesData: FlTitlesData(
-                    bottomTitles: AxisTitles(
-                      sideTitles: _getBottomTitles(stats),
-                    ),
-                    leftTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                  ),
-                  borderData: FlBorderData(show: false),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: spots.isNotEmpty ? spots : [const FlSpot(0, 0)],
-                      isCurved: true,
-                      gradient: const LinearGradient(
-                        colors: [
-                          Colors.green,
-                          Colors.green,
-                          Colors.red,
-                          Colors.red,
-                        ],
-                        stops: [0.0, 0.5, 0.5, 1.0],
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                      ),
-                      barWidth: 3,
-                      isStrokeCapRound: true,
-                      dotData: const FlDotData(show: false),
-                      belowBarData: BarAreaData(
-                        show: true,
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.green.withAlpha(77),
-                            Colors.green.withAlpha(0),
-                          ],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        ),
-                        cutOffY: 0,
-                        applyCutOffY: true,
-                      ),
-                      aboveBarData: BarAreaData(
-                        show: true,
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.red.withAlpha(77),
-                            Colors.red.withAlpha(0),
-                          ],
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                        ),
-                        cutOffY: 0,
-                        applyCutOffY: true,
-                      ),
-                    ),
-                  ],
                 ),
               ),
             ),
@@ -310,39 +454,18 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  SideTitles _getBottomTitles(TxStats stats) {
-    return SideTitles(
-      showTitles: true,
-      reservedSize: 30,
-      getTitlesWidget: (value, meta) {
-        final index = value.toInt();
-        if (index < stats.series.length) {
-          if (index == 0 ||
-              index == (stats.series.length / 2).floor() ||
-              index == stats.series.length - 1) {
-            final dateTime = stats.series[index].x;
-            final period = _periods[_selectedFilterIndex];
-            String textLabel;
-            if (period == Period.week) {
-              textLabel = DateFormat('E', 'vi_VN').format(dateTime);
-            } else if (period == Period.month) {
-              textLabel = DateFormat('d').format(dateTime);
-            } else {
-              textLabel = 'T${DateFormat('M').format(dateTime)}';
-            }
-            return SideTitleWidget(
-              meta: meta,
-              space: 4,
-              child: Text(
-                textLabel,
-                style: const TextStyle(color: Colors.grey, fontSize: 12),
-              ),
-            );
-          }
-        }
-        return const Text('');
-      },
-    );
+  /// Tính width động cho biểu đồ dựa trên số data points
+  /// Đảm bảo mỗi nhóm cột có đủ không gian để hiển thị
+  double _calculateChartWidth(int dataPointCount) {
+    // Base width = 60 (cho trục Y) + (mỗi nhóm cột = ~80px)
+    const baseWidth = 60.0;
+    const groupWidth = 80.0; // width cho mỗi nhóm (2 cột + khoảng cách)
+
+    final calculatedWidth = baseWidth + (dataPointCount * groupWidth);
+
+    // Tối thiểu = chiều rộng màn hình để không bị scroll nếu ít dữ liệu
+    // Tối đa = cho phép cuộn thoải mái nếu nhiều dữ liệu
+    return calculatedWidth.clamp(320.0, double.infinity);
   }
 
   Widget _buildCategoryList(TxStats stats) {
@@ -361,19 +484,12 @@ class _ReportViewState extends State<ReportView> {
         ),
         const SizedBox(height: 10),
         ...sortedEntries.asMap().entries.map((indexedEntry) {
-          final index = indexedEntry.key;
           final entry = indexedEntry.value;
           final categoryName = entry.key;
           final amount = entry.value;
           final percentage = totalExpense > 0 ? (amount / totalExpense) : 0.0;
-          final color = _colorPalette[index % _colorPalette.length];
-          final iconData =
-              {
-                'Ăn uống': Icons.restaurant,
-                'Di chuyển': Icons.directions_bus,
-                'Mua sắm': Icons.shopping_bag_outlined,
-              }[categoryName] ??
-              Icons.receipt_long;
+          final color = CategoryIconHelper.getColorByName(categoryName);
+          final iconData = CategoryIconHelper.getIconByName(categoryName);
           return _buildCategoryListItem(
             iconData,
             color,

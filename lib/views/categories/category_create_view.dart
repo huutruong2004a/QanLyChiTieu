@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 // Đổi import theo dự án của bạn
 import '../../controllers/category_controller.dart';
+import '../../core/utils/category_icon_helper.dart';
 
 class CategoryCreateView extends StatefulWidget {
   const CategoryCreateView({super.key, required this.controller});
@@ -45,6 +46,8 @@ class _CategoryCreateViewState extends State<CategoryCreateView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _buildIconPreview(),
+              const SizedBox(height: 24),
               _buildTextField(
                 controller: _name,
                 label: 'Tên danh mục',
@@ -52,11 +55,124 @@ class _CategoryCreateViewState extends State<CategoryCreateView> {
                 validator: (v) => (v == null || v.trim().isEmpty)
                     ? 'Không được để trống'
                     : null,
+                onChanged: (val) {
+                  setState(() {}); // Cập nhật icon preview
+                },
               ),
+              const SizedBox(height: 16),
+              _buildSuggestedCategories(),
               const SizedBox(height: 32),
               _buildSaveButton(),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIconPreview() {
+    final categoryName = _name.text.trim();
+    final icon = CategoryIconHelper.getIconByName(categoryName);
+    final color = CategoryIconHelper.getColorByName(categoryName);
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withAlpha(26),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: color.withAlpha(51),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 60, color: color),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            categoryName.isEmpty ? 'Nhập tên danh mục' : categoryName,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            categoryName.isEmpty
+                ? 'Icon sẽ được tự động lựa chọn'
+                : 'Icon tự động theo tên danh mục',
+            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSuggestedCategories() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Gợi ý danh mục phổ biến',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey[700],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final (name, icon, color)
+                in CategoryIconHelper.suggestedCategories)
+              _buildCategoryChip(name, icon, color),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategoryChip(String name, IconData icon, Color color) {
+    return GestureDetector(
+      onTap: () {
+        _name.text = name;
+        setState(() {});
+        FocusScope.of(context).unfocus();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: color.withAlpha(128), width: 1.5),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 6),
+            Text(
+              name,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -68,6 +184,7 @@ class _CategoryCreateViewState extends State<CategoryCreateView> {
     required String hint,
     TextInputType? keyboardType,
     FormFieldValidator<String>? validator,
+    ValueChanged<String>? onChanged,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,8 +199,9 @@ class _CategoryCreateViewState extends State<CategoryCreateView> {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          keyboardType: keyboardType,
+          keyboardType: keyboardType ?? TextInputType.text,
           validator: validator,
+          onChanged: onChanged,
           decoration: InputDecoration(
             hintText: hint,
             filled: true,
