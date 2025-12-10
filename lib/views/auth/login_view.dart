@@ -266,9 +266,7 @@ class _LoginViewState extends State<LoginView> {
         _socialButton(
           label: 'Đăng nhập với Facebook',
           icon: const Icon(Icons.facebook, color: Color(0xFF1877F2), size: 24),
-          onPressed: _loading
-              ? null
-              : () => _showErr('Chức năng chưa được cài đặt.'),
+          onPressed: _loading ? null : _doFacebookLogin,
         ),
       ],
     );
@@ -286,6 +284,23 @@ class _LoginViewState extends State<LoginView> {
       _showErr(e);
     } catch (e) {
       _showErr('Lỗi đăng nhập Google: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _doFacebookLogin() async {
+    setState(() => _loading = true);
+    try {
+      await _auth.signInWithFacebook();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đăng nhập Facebook thành công')),
+      );
+    } on String catch (e) {
+      _showErr(e);
+    } catch (e) {
+      _showErr('Lỗi đăng nhập Facebook: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import '../models/user_model.dart';
 
 class AuthService {
@@ -77,6 +78,21 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    try {
+      // Đăng xuất từ Google nếu đã đăng nhập bằng Google
+      await GoogleSignIn().signOut();
+    } catch (e) {
+      // Bỏ qua nếu chưa đăng nhập Google
+    }
+
+    try {
+      // Đăng xuất từ Facebook nếu đã đăng nhập bằng Facebook
+      await FacebookAuth.instance.logOut();
+    } catch (e) {
+      // Bỏ qua nếu chưa đăng nhập Facebook
+    }
+
+    // Đăng xuất từ Firebase
     await _auth.signOut();
   }
 
@@ -122,7 +138,71 @@ class AuthService {
     }
   }
 
-  // ---- Account ops ----
+  /// Đăng nhập bằng Facebook
+  Future<UserCredential> signInWithFacebook() async {
+    try {
+      // Bước 1: Đăng nhập với Facebook
+      final LoginResult result = await FacebookAuth.instance.login(
+        permissions: ['email', 'public_profile'],
+      );
+
+      // Nếu người dùng hủy đăng nhập
+      if (result.status == LoginStatus.cancelled) {
+        throw 'Đăng nhập Facebook bị hủy';
+      }
+
+      // Nếu có lỗi
+      if (result.status == LoginStatus.failed) {
+        throw 'Đăng nhập Facebook thất bại: ${result.message}';
+      }
+
+      // Bước 2: Lấy access token
+      final AccessToken? accessToken = result.accessToken;
+      if (accessToken == null) {
+        throw 'Không lấy được access token từ Facebook';
+      }
+
+      // Bước 3: Tạo Firebase credential từ Facebook access token
+      final credential = FacebookAuthProvider.credential(
+        accessToken.tokenString,
+      );
+
+      // Bước 4: Đăng nhập vào Firebase với credential
+      final userCred = await _auth.signInWithCredential(credential);
+
+      // Bước 5: Tạo hoặc cập nhật user document trong Firestore
+      if (userCred.user != null) {
+        final userDoc = _db.collection('users').doc(userCred.user!.uid);
+        final docSnap = await userDoc.get();
+
+        if (!docSnap.exists) {
+          // Lấy thông tin cơ bản từ Facebook
+          final userData = await FacebookAuth.instance.getUserData(
+            fields: 'email, name, picture.width(200).height(200)',
+          );
+
+          await userDoc.set({
+            'email': userCred.user!.email ?? userData['email'] ?? '',
+            'displayName': userCred.user!.displayName ?? userData['name'] ?? '',
+            'photoUrl':
+                userCred.user!.photoURL ??
+                userData['picture']?['data']?['url'] ??
+                '',
+            'createdAt': DateTime.now(),
+            'initialBalance': null,
+            'loginProvider': 'facebook',
+          });
+        }
+      }
+
+      return userCred;
+    } on FirebaseAuthException catch (e) {
+      throw _mapAuthError(e);
+    } catch (e) {
+      throw 'Lỗi đăng nhập Facebook: $e';
+    }
+  }
+
   Future<void> sendPasswordResetEmail(String email) async {
     try {
       await _auth.sendPasswordResetEmail(email: email);
