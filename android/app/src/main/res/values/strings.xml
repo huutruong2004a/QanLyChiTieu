@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quản Lý Chi Tiêu</string>
+    <string name="facebook_app_id">2080654096079389</string>
+    <string name="fb_login_protocol_scheme">fb2080654096079389</string>
+    <string name="facebook_client_token">67617dc31cb7d2744c9ac96a378104b4</string>
+</resources>
